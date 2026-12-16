@@ -1,0 +1,107 @@
+/* ChargePanel */
+"Allow Launch at Login in macOS…" = "Allow Launch at Login in macOS…";
+"Try Again" = "Try Again";
+"Power Source" = "Power Source";
+"Power Adapter" = "Power Adapter";
+"Battery" = "Battery";
+"Maximum Capacity" = "Maximum Capacity";
+"Battery capacity compared with when it was new, as reported by macOS." = "Battery capacity compared with when it was new, as reported by macOS.";
+"If Unplugged" = "If Unplugged";
+"Time Remaining" = "Time Remaining";
+"Calculating…" = "Calculating…";
+"Measuring power use. This usually takes about a minute. You can close the panel." = "Measuring power use. This usually takes about a minute. You can close the panel.";
+"Not enough data to estimate battery life." = "Not enough data to estimate battery life.";
+"Switching to battery power requires more than 20% charge." = "Switching to battery power requires more than 20% charge.";
+"Connect the power adapter to use external power." = "Connect the power adapter to use external power.";
+"Waiting for charging power" = "Waiting for charging power";
+"Waiting for macOS to report charging power." = "Waiting for macOS to report charging power.";
+"Show Battery Percentage in Menu Bar" = "Show Battery Percentage in Menu Bar";
+"Show Charge Indicator in Color" = "Show Charge Indicator in Color";
+"Low Battery" = "Low Battery";
+"Show Time Remaining" = "Show Time Remaining";
+"Launch at Login" = "Launch at Login";
+"Appearance" = "Appearance";
+"Refresh" = "Refresh";
+"Quit Ampause" = "Quit Ampause";
+"App Menu" = "App Menu";
+"Charge Limit" = "Charge Limit";
+"No Limit" = "No Limit";
+"Charge limit presets" = "Charge limit presets";
+"Choose a charge limit" = "Choose a charge limit";
+"The %lld%% limit returns after a full charge." = "The %lld%% limit returns after a full charge.";
+"Charge to 100% without a limit" = "Charge to 100% without a limit";
+"Maximum charge is 100%" = "Maximum charge is 100%";
+"Applying settings…" = "Applying settings…";
+"Cancel" = "Cancel";
+"Remove Limit" = "Remove Limit";
+"Set to %lld%%" = "Set to %lld%%";
+"Restore %lld%% Limit" = "Restore %lld%% Limit";
+"Switch to Power Adapter" = "Switch to Power Adapter";
+"Switches back at %@ or at 20%% charge." = "Switches back at %@ or at 20%% charge.";
+"Switches back to the adapter at 20% charge." = "Switches back to the adapter at 20% charge.";
+"Switch to Battery Power" = "Switch to Battery Power";
+"Your Mac may sleep with the lid closed. Adapter power resumes at 20% or when you quit Ampause." = "Your Mac may sleep with the lid closed. Adapter power resumes at 20% or when you quit Ampause.";
+"For One Hour" = "For One Hour";
+"Until I Switch Back" = "Until I Switch Back";
+"Charge to 100%" = "Charge to 100%";
+"Close" = "Close";
+
+/* ChargeStatus */
+"Discharging" = "Discharging";
+"Fully Charged" = "Fully Charged";
+"Charge Limit Reached" = "Charge Limit Reached";
+"Not Charging" = "Not Charging";
+"Charging" = "Charging";
+"Charging · %@ W" = "Charging · %@ W";
+
+/* PowerMetrics */
+"≈ %lld min" = "≈ %lld min";
+"≈ %lld hr" = "≈ %lld hr";
+"≈ %lld hr %lld min" = "≈ %lld hr %lld min";
+"macOS estimate based on current power use." = "macOS estimate based on current power use.";
+"Average power over the last %lld min was %@ W. This estimate assumes power use stays the same." = "Average power over the last %lld min was %@ W. This estimate assumes power use stays the same.";
+
+/* Preferences */
+"System" = "System";
+"Light" = "Light";
+"Dark" = "Dark";
+
+/* LoginItem */
+"Couldn’t change the login setting. Check Login Items in System Settings." = "Couldn’t change the login setting. Check Login Items in System Settings.";
+
+/* main */
+"Ampause needs a built-in battery to manage charging." = "Ampause needs a built-in battery to manage charging.";
+"Quit" = "Quit";
+
+/* MacFamily */
+"Ampause is designed for MacBook" = "Ampause is designed for MacBook";
+
+/* Hardware */
+"No battery detected." = "No battery detected.";
+"Battery data is unavailable." = "Battery data is unavailable.";
+"The power controller is unavailable." = "The power controller is unavailable.";
+"This firmware doesn’t support charge control." = "This firmware doesn’t support charge control.";
+"The controller rejected the change. Check firmware compatibility." = "The controller rejected the change. Check firmware compatibility.";
+"Couldn’t confirm the switch to battery power. The adapter was re-enabled." = "Couldn’t confirm the switch to battery power. The adapter was re-enabled.";
+"The controller didn’t confirm the new settings. The change was canceled." = "The controller didn’t confirm the new settings. The change was canceled.";
+"Couldn’t restore the settings. Check the power source and charge limit." = "Couldn’t restore the settings. Check the power source and charge limit.";
+"Connect the adapter and check the power source." = "Connect the adapter and check the power source.";
+"The battery must be above 20% to turn off the adapter." = "The battery must be above 20% to turn off the adapter.";
+"This command is unavailable in the current mode." = "This command is unavailable in the current mode.";
+"Lost connection to the helper. Check the power source and try again." = "Lost connection to the helper. Check the power source and try again.";
+"Authorization was canceled. No settings were changed." = "Authorization was canceled. No settings were changed.";
+
+"Allow Ampause to manage power until you quit the app." = "Allow Ampause to manage power until you quit the app.";
+"Ampause couldn’t verify the app or its helper. Reinstall Ampause from a trusted source." = "Ampause couldn’t verify the app or its helper. Reinstall Ampause from a trusted source.";
+"The operation failed. Try again." = "The operation failed. Try again.";
+
+/* Energy modes */
+"Energy Mode" = "Energy Mode";
+"On Battery" = "On Battery";
+"On Power Adapter" = "On Power Adapter";
+"Automatic" = "Automatic";
+"Low Power" = "Low Power";
+"High Power" = "High Power";
+"Choose separate modes for battery and adapter power." = "Choose separate modes for battery and adapter power.";
+"This energy mode is unavailable for the selected power source." = "This energy mode is unavailable for the selected power source.";
+"Couldn’t confirm the energy mode. Check System Settings." = "Couldn’t confirm the energy mode. Check System Settings.";

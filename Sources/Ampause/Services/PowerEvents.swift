@@ -1,0 +1,54 @@
+import AppKit
+import IOKit.ps
+
+/// Owns the system subscriptions and the single polling loop for one app instance.
+@MainActor
+final class PowerEvents: NSObject {
+    private static let changed = Notification.Name("AmpausePowerSourceChanged")
+    private var source: CFRunLoopSource?
+    private var polling: Task<Void, Never>?
+    private var refresh: ((Bool) -> Void)?
+
+    func start(isVisible: @escaping () -> Bool, refresh: @escaping (_ woke: Bool) -> Void) {
+        stop()
+        self.refresh = refresh
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(powerSourceChanged), name: Self.changed, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(powerSourceChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
+        source = IOPSNotificationCreateRunLoopSource(
+            { _ in
+                Task { @MainActor in
+                    NotificationCenter.default.post(name: PowerEvents.changed, object: nil)
+                }
+            }, nil)?.takeRetainedValue()
+        if let source { CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes) }
+        polling = Task {
+            while !Task.isCancelled {
+                let visible = isVisible()
+                do {
+                    try await Task.sleep(
+                        for: .seconds(visible ? 4 : 60), tolerance: .milliseconds(visible ? 250 : 4000))
+                } catch { break }
+                refresh(false)
+            }
+        }
+    }
+
+    @objc nonisolated private func powerSourceChanged(_ note: Notification) {
+        Task { @MainActor [weak self] in self?.refresh?(false) }
+    }
+    @objc private func didWake(_ note: Notification) { refresh?(true) }
+
+    func stop() {
+        polling?.cancel()
+        polling = nil
+        if let source { CFRunLoopSourceInvalidate(source) }
+        source = nil
+        refresh = nil
+        NotificationCenter.default.removeObserver(self)
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+    }
+}

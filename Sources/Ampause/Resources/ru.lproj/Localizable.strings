@@ -1,0 +1,107 @@
+/* ChargePanel */
+"Allow Launch at Login in macOS…" = "Разрешить автозапуск в macOS…";
+"Try Again" = "Проверить ещё раз";
+"Power Source" = "Источник питания";
+"Power Adapter" = "Сеть";
+"Battery" = "Аккумулятор";
+"Maximum Capacity" = "Максимальная ёмкость";
+"Battery capacity compared with when it was new, as reported by macOS." = "Ёмкость по данным macOS относительно нового аккумулятора.";
+"If Unplugged" = "Если отключить сеть";
+"Time Remaining" = "Осталось работы";
+"Calculating…" = "Расчёт…";
+"Measuring power use. This usually takes about a minute. You can close the panel." = "Собираем данные о расходе энергии. Обычно это занимает около минуты. Панель можно закрыть.";
+"Not enough data to estimate battery life." = "Недостаточно данных для прогноза.";
+"Switching to battery power requires more than 20% charge." = "Переход на аккумулятор доступен при заряде выше 20%.";
+"Connect the power adapter to use external power." = "Для питания от сети подключите адаптер.";
+"Waiting for charging power" = "Ожидание данных о мощности зарядки";
+"Waiting for macOS to report charging power." = "Ждём данные о мощности зарядки от macOS.";
+"Show Battery Percentage in Menu Bar" = "Процент заряда в строке меню";
+"Show Charge Indicator in Color" = "Цветная индикация зарядки";
+"Low Battery" = "Низкий заряд";
+"Show Time Remaining" = "Показывать прогноз времени работы";
+"Launch at Login" = "Запускать при входе в систему";
+"Appearance" = "Тема";
+"Refresh" = "Обновить";
+"Quit Ampause" = "Завершить Ampause";
+"App Menu" = "Меню приложения";
+"Charge Limit" = "Лимит заряда";
+"No Limit" = "Без лимита";
+"Charge limit presets" = "Быстрый выбор лимита";
+"Choose a charge limit" = "Выбрать лимит";
+"The %lld%% limit returns after a full charge." = "После полной зарядки вернётся лимит %lld%%.";
+"Charge to 100% without a limit" = "Зарядка до 100% без ограничений";
+"Maximum charge is 100%" = "Максимальный заряд — 100%";
+"Applying settings…" = "Применяем настройки…";
+"Cancel" = "Отмена";
+"Remove Limit" = "Снять лимит";
+"Set to %lld%%" = "Установить %lld%%";
+"Restore %lld%% Limit" = "Вернуть лимит %lld%%";
+"Switch to Power Adapter" = "Вернуться к питанию от сети";
+"Switches back at %@ or at 20%% charge." = "Автоматически в %@ или при 20%%.";
+"Switches back to the adapter at 20% charge." = "Адаптер включится при 20% заряда.";
+"Switch to Battery Power" = "Перейти на аккумулятор";
+"Your Mac may sleep with the lid closed. Adapter power resumes at 20% or when you quit Ampause." = "С закрытой крышкой Mac может уснуть. При 20% или выходе из приложения адаптер включится.";
+"For One Hour" = "На один час";
+"Until I Switch Back" = "До ручного включения сети";
+"Charge to 100%" = "Зарядить до 100%";
+"Close" = "Закрыть";
+
+/* ChargeStatus */
+"Discharging" = "Разряжается";
+"Fully Charged" = "Полный заряд";
+"Charge Limit Reached" = "Лимит достигнут";
+"Not Charging" = "Не заряжается";
+"Charging" = "Заряжается";
+"Charging · %@ W" = "Заряжается · %@ Вт";
+
+/* PowerMetrics */
+"≈ %lld min" = "≈ %lld мин";
+"≈ %lld hr" = "≈ %lld ч";
+"≈ %lld hr %lld min" = "≈ %lld ч %lld мин";
+"macOS estimate based on current power use." = "Оценка macOS с учётом текущей нагрузки.";
+"Average power over the last %lld min was %@ W. This estimate assumes power use stays the same." = "Средняя мощность за %lld мин — %@ Вт. Прогноз предполагает, что расход энергии останется таким же.";
+
+/* Preferences */
+"System" = "Как в системе";
+"Light" = "Светлая";
+"Dark" = "Тёмная";
+
+/* LoginItem */
+"Couldn’t change the login setting. Check Login Items in System Settings." = "Не удалось изменить автозапуск. Проверьте объекты входа в системных настройках.";
+
+/* main */
+"Ampause needs a built-in battery to manage charging." = "Для управления зарядом нужен встроенный аккумулятор.";
+"Quit" = "Завершить";
+
+/* MacFamily */
+"Ampause is designed for MacBook" = "Приложение Ampause предназначено для MacBook";
+
+/* Hardware */
+"No battery detected." = "Аккумулятор не обнаружен.";
+"Battery data is unavailable." = "Данные аккумулятора недоступны.";
+"The power controller is unavailable." = "Контроллер питания недоступен.";
+"This firmware doesn’t support charge control." = "На этой прошивке управление зарядом недоступно.";
+"The controller rejected the change. Check firmware compatibility." = "Контроллер отклонил изменение. Проверьте совместимость прошивки.";
+"Couldn’t confirm the switch to battery power. The adapter was re-enabled." = "Переход на аккумулятор не подтверждён. Адаптер снова включён.";
+"The controller didn’t confirm the new settings. The change was canceled." = "Контроллер не подтвердил новые параметры. Изменение отменено.";
+"Couldn’t restore the settings. Check the power source and charge limit." = "Не удалось восстановить параметры. Проверьте питание и лимит заряда.";
+"Connect the adapter and check the power source." = "Подключите адаптер и проверьте источник питания.";
+"The battery must be above 20% to turn off the adapter." = "Для отключения адаптера нужен заряд выше 20%.";
+"This command is unavailable in the current mode." = "Эта команда недоступна в текущем режиме.";
+"Lost connection to the helper. Check the power source and try again." = "Связь с помощником прервана. Проверьте состояние питания и повторите действие.";
+"Authorization was canceled. No settings were changed." = "Запрос прав отменён. Настройки не изменены.";
+
+"Allow Ampause to manage power until you quit the app." = "Разрешите Ampause управлять питанием до выхода из приложения.";
+"Ampause couldn’t verify the app or its helper. Reinstall Ampause from a trusted source." = "Не удалось проверить целостность Ampause или помощника. Переустановите приложение из надёжного источника.";
+"The operation failed. Try again." = "Не удалось выполнить операцию. Повторите попытку.";
+
+/* Energy modes */
+"Energy Mode" = "Режим питания";
+"On Battery" = "От аккумулятора";
+"On Power Adapter" = "От сети";
+"Automatic" = "Автоматически";
+"Low Power" = "Энергосбережение";
+"High Power" = "Высокая мощность";
+"Choose separate modes for battery and adapter power." = "Выберите режимы для работы от аккумулятора и от сети.";
+"This energy mode is unavailable for the selected power source." = "Этот режим недоступен для выбранного источника питания.";
+"Couldn’t confirm the energy mode. Check System Settings." = "Не удалось подтвердить режим питания. Проверьте системные настройки.";

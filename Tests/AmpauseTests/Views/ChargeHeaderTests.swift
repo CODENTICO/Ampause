@@ -1,0 +1,42 @@
+import AppKit
+import SwiftUI
+import Testing
+
+@testable import Ampause
+@testable import PowerKit
+
+@MainActor @Test func compactHeaderFitsWithoutTruncation() throws {
+    _ = NSApplication.shared
+    let hw = TestHardware()
+    var client = PowerClient.simulated(hw)
+    var power: Int?
+    client.telemetry = { PowerReading(updated: Date(), load: nil, chargingMW: power) }
+    let model = ChargeViewModel(power: client)
+
+    func check(_ expected: ChargeStatus) {
+        model.refresh()
+        #expect(model.readings.status == expected)
+        // Measure the ideal width before the panel can shrink or truncate the status.
+        let header = ChargeHeader(
+            readings: model.readings, indicator: model.chargeIndicator, menu: SettingsMenu(model: model))
+        let size = NSHostingView(rootView: header.fixedSize()).fittingSize
+        #expect(size.width <= PanelSurface.width - 2 * PanelSurface.horizontalInset)
+        #expect(size.height == 54)
+    }
+
+    hw.online = false
+    hw.level = 9
+    check(.discharging)
+    hw.online = true
+    hw.level = 83
+    check(.limitReached)
+    hw.values[.active] = 0
+    hw.level = 99
+    model.readings.didApply(.fullOnce)
+    check(.starting)
+    hw.charging = true
+    power = 140_000
+    check(.charging(milliwatts: power))
+    hw.level = 100
+    check(.full)
+}

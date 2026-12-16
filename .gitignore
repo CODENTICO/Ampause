@@ -1,0 +1,40 @@
+# SwiftPM, Xcode and macOS
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+
+# Local bundles, release artifacts and signing material
+*.app/
+*.dmg
+*.dSYM/
+*.xcarchive/
+*.zip
+dist/
+*.p12
+*.p8
+*.key
+*.pem
+*.provisionprofile
+.env
+.env.*
+
+# Private configuration, diagnostics and development tools
+*.pfx
+*.cer
+*.mobileprovision
+*.keychain*
+*.xcconfig
+*.log
+*.crash
+*.ips
+.netrc
+.npmrc
+.envrc
+*.local
+*.local.*
+.vscode/
+.idea/
+__pycache__/

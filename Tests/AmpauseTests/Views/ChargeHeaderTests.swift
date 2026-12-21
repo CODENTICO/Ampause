@@ -10,15 +10,15 @@ import Testing
     let hw = TestHardware()
     var client = PowerClient.simulated(hw)
     var power: Int?
-    client.telemetry = { PowerReading(updated: Date(), load: nil, chargingMW: power) }
-    let model = ChargeViewModel(power: client)
+    client.inputs.telemetry = { PowerReading(updated: Date(), load: nil, chargingMW: power) }
+    let model = ChargeViewModel(testing: client)
 
     func check(_ expected: ChargeStatus) {
         model.refresh()
         #expect(model.readings.status == expected)
         // Measure the ideal width before the panel can shrink or truncate the status.
         let header = ChargeHeader(
-            readings: model.readings, indicator: model.chargeIndicator, menu: SettingsMenu(model: model))
+            readings: model.readings, indicator: model.chargeIndicator, openSettings: { model.openSettings?() })
         let size = NSHostingView(rootView: header.fixedSize()).fittingSize
         #expect(size.width <= PanelSurface.width - 2 * PanelSurface.horizontalInset)
         #expect(size.height == 54)
@@ -42,5 +42,5 @@ import Testing
     power = nil
     check(.full)
     power = -141_000
-    check(.drainingOnAC(milliwatts: 141_000, mixed: false))
+    check(.drainingOnAC(milliwatts: 141_000))
 }

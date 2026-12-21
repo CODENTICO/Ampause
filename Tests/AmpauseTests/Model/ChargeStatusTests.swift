@@ -137,7 +137,72 @@ func sameChargeFeedbackAfterRaisingLimit(_ command: Command) throws {
     #expect(ChargeStatus.charging(milliwatts: 470).title == expectedText("Charging · <1 W", "Заряжается · <1 Вт"))
 }
 
-@Test func powerFlowOverridesTheCableAndTheLimit() throws {
+@Test func pluggingInWaitsForANewMeterSample() throws {
+    let settings = try PowerSettings(reading: TestHardware())
+    let unplugged = Battery(percent: 56, onAC: false, charging: false)
+    let plugged = Battery(percent: 56, onAC: true, charging: false)
+    let charging = Battery(percent: 56, onAC: true, charging: true)
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let before = PowerReading(updated: now.addingTimeInterval(-15), load: nil, batteryMW: -17_966, adapterMW: 919)
+    var monitor = ChargeMonitor()
+    monitor.update(unplugged, settings: settings, reading: before, now: before.updated)
+    #expect(monitor.status == .discharging)
+    monitor.update(plugged, settings: settings, reading: before, now: now)
+    #expect(monitor.status == .idle)
+    let ambiguous = PowerReading(updated: now, load: nil, batteryMW: -17_966, adapterMW: 919)
+    monitor.update(charging, settings: settings, reading: ambiguous, now: now.addingTimeInterval(30))
+    #expect(monitor.status == .charging(milliwatts: nil))
+    let after = PowerReading(updated: now.addingTimeInterval(45), load: nil, batteryMW: 36_936, adapterMW: 67_557)
+    monitor.update(charging, settings: settings, reading: after, now: after.updated)
+    #expect(monitor.status == .charging(milliwatts: 36_936))
+
+    // A quick reconnect must not reuse even a plausible positive wattage.
+    monitor.update(unplugged, settings: settings, reading: after, now: now.addingTimeInterval(46))
+    #expect(monitor.status == .discharging)
+    monitor.update(charging, settings: settings, reading: after, now: now.addingTimeInterval(47))
+    #expect(monitor.status == .charging(milliwatts: nil))
+    let drain = PowerReading(updated: now.addingTimeInterval(48), load: nil, batteryMW: -2_000, adapterMW: 12_000)
+    monitor.update(plugged, settings: settings, reading: drain, now: drain.updated)
+    #expect(monitor.status == .drainingOnAC(milliwatts: 2_000))
+}
+
+@Test(arguments: [true, false])
+func launchingWhileChargingIgnoresCachedDischarge(initialReading: Bool) {
+    let charging = Battery(percent: 56, onAC: true, charging: true)
+    let now = Date()
+    let cached = PowerReading(updated: now.addingTimeInterval(-15), load: nil, batteryMW: -17_966, adapterMW: 919)
+    var monitor = ChargeMonitor()
+    monitor.update(charging, settings: nil, reading: initialReading ? cached : nil, now: now)
+    #expect(monitor.status == .charging(milliwatts: nil))
+    for delay in [4.0, 30.0] {
+        monitor.update(charging, settings: nil, reading: cached, now: now.addingTimeInterval(delay))
+        #expect(monitor.status == .charging(milliwatts: nil))
+    }
+    let fresh = PowerReading(updated: now.addingTimeInterval(45), load: nil, chargingMW: 36_936)
+    monitor.update(charging, settings: nil, reading: fresh, now: fresh.updated)
+    #expect(monitor.status == .charging(milliwatts: 36_936))
+}
+
+@Test func switchingTheAdapterBackOnInvalidatesBatteryReadings() throws {
+    let hw = TestHardware()
+    let source = Battery(percent: 85, onAC: true, charging: false)
+    let now = Date()
+    let stale = PowerReading(updated: now, load: nil, batteryMW: -9_000, adapterMW: 0)
+    var monitor = ChargeMonitor()
+    hw.values[.adapter] = 1
+    monitor.update(source, settings: try PowerSettings(reading: hw), reading: stale, now: now)
+    #expect(monitor.status == .discharging)
+    hw.values[.adapter] = 0
+    let enabled = try PowerSettings(reading: hw)
+    monitor.update(source, settings: enabled, reading: nil, now: now.addingTimeInterval(1))
+    monitor.update(source, settings: enabled, reading: stale, now: now.addingTimeInterval(2))
+    #expect(monitor.status == .limitReached)
+    let fresh = PowerReading(updated: now.addingTimeInterval(3), load: nil, batteryMW: 0, adapterMW: 12_000)
+    monitor.update(source, settings: enabled, reading: fresh, now: fresh.updated)
+    #expect(monitor.status == .adapterPower)
+}
+
+@Test func freshPowerFlowOverridesTheLimit() throws {
     let hw = TestHardware()
     let active = try PowerSettings(reading: hw)
     let plugged = Battery(percent: 94, onAC: true, charging: false)
@@ -147,9 +212,9 @@ func sameChargeFeedbackAfterRaisingLimit(_ command: Command) throws {
         PowerReading(updated: now, load: nil, batteryMW: battery, adapterMW: input)
     }
     monitor.update(plugged, settings: active, reading: sample(-8_700, 170), now: now)
-    #expect(monitor.status == .drainingOnAC(milliwatts: 8_700, mixed: false))
+    #expect(monitor.status == .drainingOnAC(milliwatts: 8_700))
     monitor.update(plugged, settings: active, reading: sample(-5_100, 21_500), now: now)
-    #expect(monitor.status == .drainingOnAC(milliwatts: 5_100, mixed: true))
+    #expect(monitor.status == .drainingOnAC(milliwatts: 5_100))
     monitor.update(plugged, settings: active, reading: sample(-90, 8_400), now: now)
     #expect(monitor.status == .adapterPower)
     monitor.update(plugged, settings: active, reading: sample(0, 0), now: now)

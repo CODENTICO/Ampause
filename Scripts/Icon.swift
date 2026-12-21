@@ -33,11 +33,7 @@ struct AppIconGenerator {
         let scale = CGFloat(side) / 1024
         g.scaleBy(x: scale, y: scale)
 
-        let rect = NSRect(x: 100, y: 100, width: 824, height: 824)
-        let base = NSBezierPath(roundedRect: rect, xRadius: 188, yRadius: 188)
-        NSColor(srgbRed: 0.12, green: 0.125, blue: 0.14, alpha: 1).setFill()
-        base.fill()
-        AmpauseMark.draw(color: .white, compact: side <= 32)
+        AmpauseMark.drawAppIcon(compact: side <= 32)
         guard let png = bitmap.representation(using: .png, properties: [:]) else { throw IconError.encoding }
         return png
     }

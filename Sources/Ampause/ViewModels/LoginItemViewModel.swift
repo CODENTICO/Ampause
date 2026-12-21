@@ -8,7 +8,10 @@ final class LoginItemViewModel {
     private let defaults: UserDefaults
     static let defaultHandledKey = "launchAtLoginDefaultHandled"
     private(set) var status: SMAppService.Status = .notRegistered
-    var errorMessage: String?
+    private var failure: UserNotice?
+    var errorMessage: String? { failure?.message }
+
+    func dismissError() { failure = nil }
 
     init(service: any LoginItemService = SMAppService.mainApp, defaults: UserDefaults = .standard) {
         self.service = service
@@ -32,7 +35,7 @@ final class LoginItemViewModel {
         get { status == .enabled }
         set {
             defaults.set(true, forKey: Self.defaultHandledKey)
-            errorMessage = nil
+            dismissError()
             refresh()
             guard enabled != newValue else { return }
             do {
@@ -44,7 +47,7 @@ final class LoginItemViewModel {
             } catch {
                 status = service.status
                 if status != .requiresApproval && enabled != newValue {
-                    errorMessage = localized("Couldn’t change the login setting. Check Login Items in System Settings.")
+                    failure = .login
                 }
                 return
             }
@@ -54,7 +57,7 @@ final class LoginItemViewModel {
 
     func refresh() {
         let current = service.status
-        if status != current { errorMessage = nil }
+        if status != current { dismissError() }
         status = current
     }
 

@@ -4,34 +4,27 @@ import PowerKit
 
 @MainActor @Observable
 final class ReadingsViewModel {
+    enum RefreshFeedback { case refreshing, updated, capacityUnavailable }
+
     let health: BatteryHealth
-    private let sample: () throws -> PowerSample
-    private let battery: () throws -> Battery
     private var monitor = ChargeMonitor()
     private var meter = RuntimeMeter()
 
     private(set) var current: PowerSample?
-    private(set) var errorMessage: String?
+    private var failure: UserNotice?
+    var errorMessage: String? { failure?.message }
     private(set) var runtime: RuntimeEstimate?
+    private(set) var refreshFeedback: RefreshFeedback?
+    @ObservationIgnored private var feedbackTask: Task<Void, Never>?
 
     init(power: PowerClient) {
-        sample = power.read
-        battery = power.battery
         health = BatteryHealth(read: power.capacity)
     }
 
     var status: ChargeStatus { monitor.status }
     var onAdapter: Bool { current?.onAdapter == true }
     var capacityText: String { health.maximumCapacity.map { "\($0)%" } ?? "—" }
-    var powerSourceTitle: String {
-        switch status {
-        case .drainingOnAC(_, let mixed):
-            return mixed ? localized("Adapter + Battery") : localized("Battery (AC attached)")
-        case .discharging: return localized("Battery")
-        case .adapterPower, .charging: return localized("Power Adapter")
-        default: return onAdapter ? localized("Adapter Connected") : localized("Battery")
-        }
-    }
+    var powerSourceTitle: String { onAdapter ? localized("Power Adapter") : localized("Battery") }
     var runtimeTitle: String { onAdapter ? localized("If Unplugged") : localized("Time Remaining") }
     var runtimeText: String { runtime?.formatted ?? "—" }
     var isCalculatingRuntime: Bool {
@@ -53,24 +46,20 @@ final class ReadingsViewModel {
         runtime = nil
     }
 
-    func refresh(pending: Bool) {
-        do {
-            // An authorization prompt can outlive the battery. Avoid reading partial
-            // controller settings while a write is in progress.
-            if pending {
-                _ = try battery()
-                return
-            }
-            let value = try sample()
+    func accept(_ result: Result<PowerSnapshot, Error>) {
+        switch result {
+        case .success(.batteryPresent): return
+        case .success(.sample(let value, _)):
             monitor.update(value.source, settings: value.settings, reading: value.telemetry)
             runtime = value.estimate(using: &meter)
-            errorMessage = nil
+            failure = nil
             current = value
-        } catch {
+        case .failure(let error):
+            clearRefreshFeedback()
             resetRuntime()
             monitor = ChargeMonitor()
             health.invalidate()
-            errorMessage = userMessage(for: error)
+            failure = UserNotice(error)
             current = nil
         }
     }
@@ -78,5 +67,24 @@ final class ReadingsViewModel {
     func refreshHealth(force: Bool = false) {
         guard current != nil else { return }
         health.refresh(force: force)
+    }
+
+    func showRefreshFeedback() {
+        guard current != nil else { return }
+        refreshFeedback = .refreshing
+        feedbackTask = Task { [weak self, health] in
+            await health.waitForRefresh()
+            guard !Task.isCancelled else { return }
+            self?.refreshFeedback = health.maximumCapacity == nil ? .capacityUnavailable : .updated
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            self?.refreshFeedback = nil
+            self?.feedbackTask = nil
+        }
+    }
+
+    func clearRefreshFeedback() {
+        feedbackTask?.cancel()
+        feedbackTask = nil
+        refreshFeedback = nil
     }
 }

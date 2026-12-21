@@ -2,21 +2,6 @@ import Foundation
 import Observation
 import PowerKit
 
-struct SavedLimit: Equatable {
-    let target: Thresholds
-    // Older versions never captured the actual inactive bounds.
-    let original: LimitRegisters?
-    let applied: Thresholds
-
-    init(target: Thresholds, original: LimitRegisters?, applied: Thresholds? = nil) {
-        self.target = target
-        self.original = original
-        self.applied = applied ?? target
-    }
-
-    var holdAt: Int? { applied == target ? nil : applied.upper }
-}
-
 @MainActor @Observable
 final class PreferencesViewModel {
     private let defaults: UserDefaults
@@ -58,34 +43,9 @@ final class PreferencesViewModel {
         didSet { defaults.set(dischargeToLimit, forKey: "dischargeToLimit") }
     }
 
+    // An empty dictionary also records that migration is complete.
     var savedLimit: SavedLimit? {
-        get {
-            guard let data = defaults.dictionary(forKey: Self.limitKey) as? [String: Int],
-                let percent = data["percent"], let target = try? Thresholds.limit(percent),
-                let upper = data["upper"], let lower = data["lower"]
-            else { return nil }
-            // In 1.8.0 the pair 0/0 with no active field meant "unknown".
-            if data["active"] == nil && upper == 0 && lower == 0 {
-                return SavedLimit(target: target, original: nil)
-            }
-            guard let original = try? LimitRegisters(active: data["active"] ?? 2, upper: upper, lower: lower)
-            else { return nil }
-            guard let applied = try? target.holding(at: data["holdAt"]) else { return nil }
-            return SavedLimit(target: target, original: original, applied: applied)
-        }
-        set {
-            // An empty dictionary also records that migration is complete.
-            var data: [String: Int] = [:]
-            if let newValue {
-                data = [
-                    "percent": newValue.target.upper, "upper": newValue.original?.upper ?? 0,
-                    "lower": newValue.original?.lower ?? 0,
-                ]
-                data["active"] = newValue.original?.active
-                data["holdAt"] = newValue.holdAt
-            }
-            defaults.set(data, forKey: Self.limitKey)
-        }
+        didSet { defaults.set(savedLimit?.record ?? [:], forKey: Self.limitKey) }
     }
 
     func prepareLimitMigration() {
@@ -105,6 +65,8 @@ final class PreferencesViewModel {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let record = defaults.dictionary(forKey: Self.limitKey) as? [String: Int]
+        savedLimit = record.flatMap(SavedLimit.init(record:))
         // Snapshot the old launch marker before login registration can create it.
         legacyInstall = defaults.bool(forKey: LoginItemViewModel.defaultHandledKey)
         keepLimitOnQuit = defaults.bool(forKey: "keepLimitOnQuit")

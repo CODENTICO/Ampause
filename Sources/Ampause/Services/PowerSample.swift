@@ -2,18 +2,15 @@ import Foundation
 import PowerKit
 
 /// All values presented together must come from the same refresh.
-struct PowerSample {
+struct PowerSample: Sendable {
     let source: Battery
     let settings: PowerSettings
     let telemetry: PowerReading?
     let systemSeconds: TimeInterval
 
-    var onAdapter: Bool { source.onAC && settings.adapterEnabled }
-    var controlLevel: Int { settings.firmwareCharge ?? source.percent }
-
+    var onAdapter: Bool { source.onAdapter(with: settings) }
     func holdLevel(for limit: Int, discharge: Bool) -> Int? {
-        guard !discharge, limit < 100, controlLevel > limit else { return nil }
-        return controlLevel
+        settings.holdLevel(for: limit, source: source, discharge: discharge)
     }
 
     func estimate(using meter: inout RuntimeMeter) -> RuntimeEstimate? {

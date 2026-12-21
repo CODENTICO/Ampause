@@ -111,7 +111,7 @@ func foreignLimitRestoredAcrossEditsAndRelaunch(legacy: Bool) async throws {
             attempts += 1
             if attempts == 1 { throw ControlError.cancelled }
         }
-        try await perform(command)
+        return try await perform(command)
     }
     f.hardware.controllerError = .unavailable
     let model = f.launch(client: client)
@@ -407,7 +407,7 @@ func holdHigherChargeWithoutChangingTheSelectedCap(raw: Int) async throws {
     let initial = hw.values
     let controller = Controller(hw)
     var client = PowerClient.simulated(hw)
-    client.perform = { try controller.apply($0) }
+    client.perform = { try controller.perform($0) }
     let model = f.launch(client: client)
     model.apply(.limit(80))
     try await waitForCommand(model)
@@ -422,6 +422,47 @@ func holdHigherChargeWithoutChangingTheSelectedCap(raw: Int) async throws {
     #expect(hw.values[.upper] == 96 && hw.values[.lower] == 78)
     try await model.prepareToQuit()
     #expect(hw.values == initial)
+}
+
+@MainActor @Test func externalInactiveThresholdsEndTheTopUpInBothModels() async throws {
+    let f = try LimitFixture(legacy: true)
+    defer { f.cleanUp() }
+    let hw = f.hardware
+    let controller = Controller(hw)
+    var client = PowerClient.simulated(hw)
+    client.perform = { try controller.perform($0) }
+    let model = f.launch(client: client)
+    try await waitForCommand(model)
+    model.apply(.fullOnce)
+    try await waitForCommand(model)
+    try #require(model.paused != nil)
+    hw.values[.lower] = 60
+    let external = hw.values
+    try controller.monitor()
+    model.refresh()
+    #expect(!controller.needsMonitoring)
+    #expect(model.paused == nil)
+    #expect(!model.panel.limitLocked && model.panel.limit == 100)
+    try await model.prepareToQuit()
+    #expect(hw.values == external)
+}
+
+@MainActor @Test func topUpChecksBothThresholdsAfterAuthorization() async throws {
+    let f = try LimitFixture()
+    defer { f.cleanUp() }
+    let hw = f.hardware
+    var client = PowerClient.simulated(hw)
+    let perform = client.perform
+    client.perform = { command in
+        hw.values[.lower] = 72
+        return try await perform(command)
+    }
+    let model = f.launch(client: client)
+    model.apply(.fullOnce)
+    try await waitForCommand(model)
+    #expect(model.actionError == ControlError.limitChanged.message)
+    #expect(model.paused == nil && hw.writes.isEmpty)
+    #expect(hw.values[.active] == 2 && hw.values[.lower] == 72)
 }
 
 @MainActor @Test func failedHoldAdjustmentWaitsForExplicitRetry() async throws {
@@ -446,6 +487,29 @@ func holdHigherChargeWithoutChangingTheSelectedCap(raw: Int) async throws {
     #expect(hw.values[.active] == 0 && hw.values[.upper] == 80 && hw.values[.lower] == 78)
 }
 
+@MainActor @Test func failedHoldAfterTopUpCanBeRetriedWithoutAnotherSourceChange() async throws {
+    let f = try LimitFixture(legacy: true)
+    defer { f.cleanUp() }
+    let hw = f.hardware
+    let model = f.launch()
+    try await waitForCommand(model)
+    model.apply(.fullOnce)
+    try await waitForCommand(model)
+    hw.level = 93
+    hw.rejectOnce = .upper
+    model.apply(.cancelFull)
+    try await waitForCommand(model)
+    try #require(model.actionError != nil && hw.values[.upper] == 80)
+    let attempts = hw.writes.count
+    model.refresh()
+    #expect(!model.busy && hw.writes.count == attempts)
+    model.refreshAll()
+    try await waitForCommand(model)
+    #expect(hw.values[.upper] == 93 && hw.values[.lower] == 78 && model.panel.limit == 80)
+    #expect(model.preferences.savedLimit?.requestedLimit(matching: model.readings.current?.settings.thresholds) == 80)
+    try await model.prepareToQuit()
+}
+
 @MainActor @Test func realFlowAndConnectionHaveIndependentLabels() throws {
     let f = try LimitFixture()
     defer { f.cleanUp() }
@@ -454,14 +518,15 @@ func holdHigherChargeWithoutChangingTheSelectedCap(raw: Int) async throws {
     var client = PowerClient.simulated(hw)
     var battery = -8_700
     var input = 170
-    client.telemetry = { PowerReading(updated: Date(), load: nil, batteryMW: battery, adapterMW: input) }
+    client.inputs.telemetry = { PowerReading(updated: Date(), load: nil, batteryMW: battery, adapterMW: input) }
     let model = f.launch(client: client)
-    #expect(model.readings.powerSourceTitle == localized("Battery (AC attached)"))
+    #expect(model.readings.powerSourceTitle == localized("Power Adapter"))
     #expect(model.chargeIndicator == .drainingOnAC)
     #expect(model.panel.canDischarge)
     input = 17_000
     model.refresh()
-    #expect(model.readings.powerSourceTitle == localized("Adapter + Battery"))
+    #expect(model.readings.powerSourceTitle == localized("Power Adapter"))
+    #expect(model.readings.status == .drainingOnAC(milliwatts: 8_700))
     battery = 0
     model.refresh()
     #expect(model.readings.powerSourceTitle == localized("Power Adapter"))
@@ -470,4 +535,62 @@ func holdHigherChargeWithoutChangingTheSelectedCap(raw: Int) async throws {
     model.refresh()
     #expect(model.readings.powerSourceTitle == localized("Battery"))
     #expect(!model.panel.canDischarge)
+    hw.online = true
+    hw.charging = true
+    model.refresh()
+    #expect(model.readings.powerSourceTitle == localized("Power Adapter"))
+    hw.sourceFollowsAdapter = false
+    hw.values[.adapter] = 1
+    model.refresh()
+    #expect(model.readings.powerSourceTitle == localized("Battery"))
+    #expect(model.readings.status == .discharging)
+}
+
+@MainActor @Test func quitDuringConfirmationDrainsTheCommandBeforeRestoring() async throws {
+    let f = try LimitFixture()
+    defer { f.cleanUp() }
+    let initial = f.hardware.values
+    var client = PowerClient.simulated(f.hardware)
+    let perform = client.perform
+    var commands: [Command] = []
+    client.perform = { command in
+        commands.append(command)
+        await Task.yield()
+        return try await perform(command)
+    }
+    let model = f.launch(client: client)
+    model.choose(69)
+    model.confirmLimit()
+    model.resetDraft()
+    #expect(model.pendingLimit == 69 && model.busy)
+    try await model.prepareToQuit()
+    #expect(commands.count == 2 && commands.last == .finish)
+    #expect(f.hardware.values == initial)
+    #expect(model.preferences.savedLimit?.target.upper == 69)
+}
+
+@MainActor @Test func failedRetryKeepsExitProtectionUntilAValidReading() async throws {
+    let f = try LimitFixture(legacy: true)
+    defer { f.cleanUp() }
+    var client = PowerClient.simulated(f.hardware)
+    let perform = client.perform
+    var attempts = 0
+    client.perform = { command in
+        if case .limit = command {
+            attempts += 1
+            if attempts == 1 { throw ControlError.cancelled }
+        }
+        return try await perform(command)
+    }
+    let model = f.launch(client: client)
+    try await waitForCommand(model)
+    f.hardware.controllerError = .unavailable
+    model.refreshAll()
+    #expect(model.launchFailed && attempts == 1)
+    f.hardware.controllerError = nil
+    model.refresh()
+    try await waitForCommand(model)
+    #expect(!model.launchFailed && attempts == 2)
+    try await model.prepareToQuit()
+    #expect(f.hardware.values[.active] == 0)
 }

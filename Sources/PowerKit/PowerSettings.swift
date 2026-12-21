@@ -8,6 +8,16 @@ package struct Battery: Equatable, Sendable {
         self.onAC = onAC
         self.charging = charging
     }
+
+    package func onAdapter(with settings: PowerSettings?) -> Bool {
+        onAC && settings?.adapterEnabled != false
+    }
+
+    package var canSwitchToBattery: Bool { percent > PowerPolicy.adapterRecoveryLevel }
+
+    package func canTopUp(with settings: PowerSettings) -> Bool {
+        onAdapter(with: settings) && percent < 100 && settings.thresholds != nil
+    }
 }
 
 package struct Thresholds: Equatable, Sendable {
@@ -24,7 +34,8 @@ package struct Thresholds: Equatable, Sendable {
 
     package static func limit(_ percent: Int) throws -> Thresholds? {
         guard PowerPolicy.limitRange.contains(percent) else { throw ControlError.invalid }
-        return percent == 100 ? nil : try Thresholds(upper: percent, lower: percent - 2)
+        return percent == PowerPolicy.noLimit
+            ? nil : try Thresholds(upper: percent, lower: percent - PowerPolicy.restartGap)
     }
 
     // Holding a higher charge must never raise the restart threshold.
@@ -70,7 +81,13 @@ package struct PowerSettings: Equatable, Sendable {
     package var thresholds: Thresholds? { registers.thresholds }
     package let adapterEnabled: Bool
     package let firmwareCharge: Int?
-    package var limit: Int { thresholds?.upper ?? 100 }
+    package var limit: Int { thresholds?.upper ?? PowerPolicy.noLimit }
+
+    package func holdLevel(for limit: Int, source: Battery, discharge: Bool) -> Int? {
+        let level = firmwareCharge ?? source.percent
+        guard !discharge, limit < PowerPolicy.noLimit, level > limit else { return nil }
+        return level
+    }
 
     package init(reading device: Hardware) throws {
         registers = try Self.readRegisters(from: device)

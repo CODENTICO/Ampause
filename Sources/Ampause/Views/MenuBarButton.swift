@@ -28,9 +28,10 @@ final class MenuBarButton {
     }
 
     func display(_ state: MenuBarState) {
-        guard displayed != state else { return }
         let value = state.accessibilityValue
-        button.toolTip = value.map { "Ampause — \($0)" } ?? "Ampause"
+        let tooltip = value.map { "Ampause — \($0)" } ?? "Ampause"
+        guard displayed != state || button.toolTip != tooltip else { return }
+        button.toolTip = tooltip
         button.setAccessibilityValue(value)
 
         if displayed?.visibleLevel != state.visibleLevel || displayed?.usesTemplateBolt != state.usesTemplateBolt {

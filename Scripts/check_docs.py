@@ -36,7 +36,9 @@ def check_changelog(notes, version):
 def check_version():
     info = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
     version = info["CFBundleShortVersionString"]
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version) or not info["CFBundleVersion"].isdigit():
+    parts = version.split(".")
+    if (len(parts) != 3 or any(not re.fullmatch(r"0|[1-9][0-9]*", part) or int(part) > 2**63 - 1
+                               for part in parts) or not re.fullmatch(r"[0-9]+", info["CFBundleVersion"])):
         raise SystemExit("Invalid version or build number in Info.plist")
     notes = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     check_changelog(notes, version)

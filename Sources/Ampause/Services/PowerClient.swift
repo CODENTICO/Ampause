@@ -1,42 +1,42 @@
 import Foundation
-import IOKit.ps
 import PowerKit
-import PowerSystem
 
 @MainActor
 struct EnergyModeClient {
-    var read: () -> EnergyProfiles
+    var read: () async -> EnergyProfiles
     var set: (EnergyModeChange) async throws -> Void
+}
+
+@MainActor
+final class ConnectionEvents {
+    var onDisconnect: (() -> Void)?
+    func disconnected() { onDisconnect?() }
 }
 
 /// All power I/O used by the panel. A single client owns one authorization session.
 @MainActor
 struct PowerClient {
-    var battery: () throws -> Battery
-    var settings: () throws -> PowerSettings
-    var telemetry: () -> PowerReading?
-    var timeRemaining: () -> TimeInterval
-    var capacity: @Sendable () -> Int?
-    var modes: EnergyModeClient
-    var perform: (Command) async throws -> Void
-
-    func read() throws -> PowerSample {
-        let source = try battery()
-        let settings = try settings()
-        let seconds = source.onAC && settings.adapterEnabled ? -2 : timeRemaining()
-        return PowerSample(source: source, settings: settings, telemetry: telemetry(), systemSeconds: seconds)
+    enum Source {
+        case immediate(PowerInputs)
+        case background((Bool) async throws -> PowerSnapshot)
     }
 
+    var source: Source
+    var capacity: @Sendable () -> Int?
+    var modes: EnergyModeClient
+    var perform: (Command) async throws -> PowerCommandResult
+
+    var events = ConnectionEvents()
+
     static func live() -> Self {
-        let session = Session()
+        let events = ConnectionEvents()
+        let session = Session(events: events)
+        let reader = PowerReader()
         return Self(
-            battery: Battery.read,
-            settings: { try PowerSettings(reading: MacHardware()) },
-            telemetry: PowerReading.read,
-            timeRemaining: { IOPSGetTimeRemainingEstimate() },
+            source: .background { try await reader.read(pending: $0) },
             capacity: { HealthReport.read() },
-            modes: EnergyModeClient(read: EnergyModeReader.read, set: { try await session.setEnergyMode($0) }),
-            perform: { try await session.perform($0) }
+            modes: EnergyModeClient(read: { await reader.profiles() }, set: { try await session.setEnergyMode($0) }),
+            perform: { try await session.perform($0) }, events: events
         )
     }
 }

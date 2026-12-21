@@ -57,11 +57,11 @@ import Testing
     let hw = TestHardware()
     var settingsReads = 0
     var power = PowerClient.simulated(hw)
-    power.settings = {
+    power.inputs.settings = {
         settingsReads += 1
         return try PowerSettings(reading: hw)
     }
-    let model = ChargeViewModel(power: power)
+    let model = ChargeViewModel(testing: power)
     var shownPercent: Int?
     model.onRefresh = { [weak model] in shownPercent = model?.menuBarState.level }
     model.refresh()

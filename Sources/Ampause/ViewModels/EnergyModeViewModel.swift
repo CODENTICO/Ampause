@@ -10,8 +10,10 @@ final class EnergyModeViewModel {
     private var changingCharge = false
     @ObservationIgnored var onSelectionChange: (() -> Void)?
     private(set) var isApplying = false
+    private(set) var revision = 0
     private var changeTask: Task<Void, Never>?
-    private(set) var errorMessage: String?
+    private var failure: UserNotice?
+    var errorMessage: String? { failure?.message }
 
     init(client: EnergyModeClient) { self.client = client }
 
@@ -27,7 +29,7 @@ final class EnergyModeViewModel {
         }
     }
 
-    func refresh(for sample: PowerSample?, changingCharge: Bool) {
+    func refresh(for sample: PowerSample?, changingCharge: Bool, observed: EnergyProfiles? = nil) {
         self.changingCharge = changingCharge
         guard let sample else {
             activeSource = nil
@@ -36,10 +38,10 @@ final class EnergyModeViewModel {
             return
         }
         activeSource = sample.onAdapter ? .adapter : .battery
-        if !isApplying && !changingCharge { profiles = client.read() }
+        if !isApplying, !changingCharge, let observed { profiles = observed }
     }
 
-    func dismissError() { errorMessage = nil }
+    func dismissError() { failure = nil }
 
     func waitForChange() async {
         await changeTask?.value
@@ -55,19 +57,24 @@ final class EnergyModeViewModel {
         isApplying = true
         changeTask = Task {
             defer {
+                revision &+= 1
                 changeTask = nil
                 isApplying = false
                 onSelectionChange?()
             }
+            let changeError: Error?
             do {
                 try await client.set(change)
-                guard activeSource != nil else { return }
-                profiles = client.read()
-                guard profiles[change.source]?.selected == change.mode else { throw ControlError.modeUnconfirmed }
-            } catch {
-                guard activeSource != nil else { return }
-                profiles = client.read()
-                errorMessage = userMessage(for: error)
+                changeError = nil
+            } catch { changeError = error }
+            guard activeSource != nil else { return }
+            let updated = await client.read()
+            guard activeSource != nil else { return }
+            profiles = updated
+            if let changeError {
+                failure = UserNotice(changeError)
+            } else if profiles[change.source]?.selected != change.mode {
+                failure = .control(.modeUnconfirmed)
             }
         }
     }

@@ -80,6 +80,16 @@ extension RuntimeMeter {
     #expect(meter.record(sample(930, 900_000)) == nil)
 }
 
+@Test func staleLoadAfterSourceChangeCannotSeedANewEstimate() {
+    var meter = RuntimeMeter()
+    let old = sample(0, 0)
+    _ = meter.record(old, onAC: false)
+    #expect(meter.record(old, delay: 50) == nil)
+    #expect(meter.record(old, delay: 55) == nil)
+    #expect(meter.record(sample(60, 480_000)) == nil)
+    #expect(meter.record(sample(120, 1_440_000))?.minutes == 180)
+}
+
 @Test func missingAndInvalidReadings() {
     var meter = RuntimeMeter()
     #expect(meter.estimate(onAC: true, systemSeconds: -2, sample: nil) == nil)

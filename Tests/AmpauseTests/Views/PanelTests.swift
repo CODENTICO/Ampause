@@ -20,7 +20,7 @@ private func snapshotPNG(_ bitmap: NSBitmapImageRep) throws -> Data {
     let cases = [
         "default", "forecast", "estimating", "charging", "switch", "cell", "draft", "full", "unplugged",
         "starting", "slider-starting", "once", "restored", "error", "missing", "low", "half", "discharged", "high",
-        "no-modes", "full-limited", "mono-charging", "mono-saving", "mono-low", "hold", "ac-drain", "mixed",
+        "no-modes", "full-limited", "mono-charging", "mono-saving", "mono-low", "hold", "ac-drain", "plugged-in",
     ]
     for name in cases {
         for dark in [false, true] {
@@ -31,7 +31,7 @@ private func snapshotPNG(_ bitmap: NSBitmapImageRep) throws -> Data {
                     "starting": 82, "once": 82, "restored": 83, "half": 50, "discharged": 9, "mono-charging": 73,
                     "forecast": 83,
                     "mono-low": 15, "mono-saving": 62,
-                    "hold": 94, "ac-drain": 95, "mixed": 95,
+                    "hold": 94, "ac-drain": 95, "plugged-in": 56,
                 ][name] ?? 80
             hw.values[.adapter] = name == "cell" ? 1 : 0
             hw.values[.active] = ["full", "charging"].contains(name) ? 0 : 2
@@ -46,18 +46,22 @@ private func snapshotPNG(_ bitmap: NSBitmapImageRep) throws -> Data {
             }
             if name == "no-modes" { hw.modes = [:] }
             var client = PowerClient.simulated(hw)
-            client.battery = {
+            client.inputs.battery = {
                 if let failure = hw.batteryError { throw failure }
                 return Battery(
                     percent: hw.level, onAC: hw.online,
-                    charging: ["charging", "once", "low", "half", "restored", "mono-charging"].contains(name))
+                    charging: ["charging", "once", "low", "half", "restored", "mono-charging", "plugged-in"].contains(
+                        name))
             }
-            client.timeRemaining = { name == "estimating" ? -1 : 265 * 60 }
-            client.telemetry = {
+            client.inputs.timeRemaining = { name == "estimating" ? -1 : 265 * 60 }
+            client.inputs.telemetry = {
                 if name == "hold" { return PowerReading(updated: Date(), load: nil, batteryMW: 0, adapterMW: 11_910) }
-                if name == "ac-drain" || name == "mixed" {
+                if name == "ac-drain" {
+                    return PowerReading(updated: Date(), load: nil, batteryMW: -11_540, adapterMW: 14_220)
+                }
+                if name == "plugged-in" {
                     return PowerReading(
-                        updated: Date(), load: nil, batteryMW: -11_540, adapterMW: name == "mixed" ? 14_220 : 170)
+                        updated: Date().addingTimeInterval(-15), load: nil, batteryMW: -17_966, adapterMW: 919)
                 }
                 return PowerReading(updated: Date(), load: nil, chargingMW: name.hasSuffix("starting") ? nil : 44_954)
             }
@@ -65,6 +69,10 @@ private func snapshotPNG(_ bitmap: NSBitmapImageRep) throws -> Data {
             model.preferences.colorIndicator = !name.hasPrefix("mono-")
             model.preferences.showRuntime = ["forecast", "cell", "high", "estimating"].contains(name)
             model.refreshAll()
+            if name == "plugged-in" {
+                #expect(model.readings.powerSourceTitle == expectedText("Power Adapter", "Сеть"))
+                #expect(model.readings.status == .charging(milliwatts: nil))
+            }
             if name == "hold" {
                 model.apply(.limit(80))
                 try await waitForCommand(model)
@@ -85,10 +93,7 @@ private func snapshotPNG(_ bitmap: NSBitmapImageRep) throws -> Data {
                 #expect(model.readings.status == .starting)
             }
             if model.readings.current != nil {
-                let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-                while model.readings.health.maximumCapacity == nil && ContinuousClock.now < deadline {
-                    try await Task.sleep(for: .milliseconds(5))
-                }
+                await model.readings.health.waitForRefresh()
                 #expect(model.readings.health.maximumCapacity == 93)
             }
             model.preferences.theme = dark ? .dark : .light
@@ -241,9 +246,95 @@ func livePanelResize() async throws {
     #expect(panel.frame.maxY == start.maxY)
     #expect(panel.frame.minX == start.minX)
     try verifyEnergyModeCheckmarks(in: content, modes: model.modes)
-    let panelMenu = try openPanelMenu(in: content, title: "")
     panel.dismissPanel()
     hw.online = false
     startup.powerChanged()
-    try verifySettingsClicks(button, startup: startup, model: startupModel, panelMenu: panelMenu)
+    try await verifyDeferredPresentation(under: button)
+    try await verifyPollingWhenNavigating(under: button)
+    // Run the synchronous click checks last. AppKit's nested menu loop
+    // can stop the test runner before another async window check resumes.
+    try verifySettingsClicks(button, startup: startup, model: startupModel)
+    try verifySettingsDisclosures()
+}
+
+@MainActor
+private func verifyDeferredPresentation(under button: NSStatusBarButton) async throws {
+    for cancel in [true, false] {
+        let hw = TestHardware()
+        var client = PowerClient.simulated(hw)
+        let inputs = client.inputs
+        client.source = .background { try inputs.read(pending: $0) }
+        let model = ChargeViewModel(testing: client)
+        let windows = WindowCoordinator(model: model)
+        windows.attach(to: button)
+        model.onRefresh = { [weak windows] in windows?.readingsChanged() }
+        defer {
+            windows.dismissPanel()
+            windows.stop()
+        }
+        windows.start(atLogin: false)
+        #expect(windows.showingPanel && !windows.panel.isVisible)
+        if cancel { windows.dismissPanel() }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while model.readings.current == nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        try #require(model.readings.current != nil)
+        #expect(windows.panel.isVisible == !cancel)
+        #expect(hw.writes.isEmpty)
+    }
+}
+
+@MainActor
+private func verifyPollingWhenNavigating(under button: NSStatusBarButton) async throws {
+    let hw = TestHardware()
+    let client = PowerClient.simulated(hw)
+    let model = ChargeViewModel(testing: client)
+    let events = PowerEvents()
+    let windows = WindowCoordinator(model: model, events: events)
+    windows.attach(to: button)
+    windows.start(atLogin: true)
+    defer {
+        windows.settingsWindow?.close()
+        windows.dismissPanel()
+        windows.stop()
+    }
+    #expect(events.pollingInterval == .seconds(60))
+    model.openSettings?()
+    let window = try #require(windows.settingsWindow)
+    for page in [SettingsPage.general, .about, .history, .help] {
+        window.navigation.select(page)
+        #expect(events.pollingInterval == .seconds(60))
+    }
+    hw.level = 69
+    window.navigation.select(.menuBar)
+    #expect(model.readings.current?.source.percent == 69)
+    #expect(events.pollingInterval == .seconds(4))
+    window.navigation.select(.energy)
+    windows.powerChanged()
+    await model.readings.health.waitForRefresh()
+    #expect(events.pollingInterval == .seconds(4))
+    #expect(model.readings.health.maximumCapacity == nil)
+    window.navigation.select(.battery)
+    await model.readings.health.waitForRefresh()
+    #expect(model.readings.health.maximumCapacity == 93)
+    window.navigation.select(.help)
+    #expect(events.pollingInterval == .seconds(60))
+    window.navigation.back()
+    #expect(events.pollingInterval == .seconds(4))
+    window.windowDidMiniaturize(Notification(name: NSWindow.didMiniaturizeNotification))
+    #expect(events.pollingInterval == .seconds(60))
+    window.windowDidDeminiaturize(Notification(name: NSWindow.didDeminiaturizeNotification))
+    #expect(events.pollingInterval == .seconds(4))
+    window.close()
+    #expect(events.pollingInterval == .seconds(60))
+    windows.show()
+    #expect(events.pollingInterval == .seconds(4))
+    windows.panel.dismissPanel()
+    #expect(events.pollingInterval == .seconds(60))
+    model.apply(.batteryHour)
+    try await waitForCommand(model)
+    client.events.disconnected()
+    #expect(windows.showingPanel && model.actionError != nil)
+    #expect(events.pollingInterval == .seconds(4))
 }

@@ -1,7 +1,8 @@
 import Foundation
 import PowerKit
-import PowerSystem
 import Testing
+
+@testable import PowerSystem
 
 @Test func privateChannel() throws {
     let token = UUID()
@@ -30,6 +31,11 @@ import Testing
     defer { peer.finish() }
     let old = try LimitRegisters(active: 2, upper: 80, lower: 65)
     let zeros = try LimitRegisters(active: 0, upper: 0, lower: 0)
+    #expect(throws: ControlError.invalid) { try server.send(command: .fullOnce) }
+    let topUp = Command.fullOnce(expected: old.thresholds)
+    try server.send(command: topUp)
+    let header = try #require(try peer.receive(wait: 100))
+    #expect(try peer.command(startingWith: header) == topUp)
     for keep in [false, true] {
         for original in [zeros, old.disabled, old] {
             let context = LimitContext(expected: old, original: original, keepOnQuit: keep, holdAt: keep ? 93 : nil)
@@ -88,4 +94,95 @@ import Testing
         }
     }
     #expect(!FileManager.default.fileExists(atPath: Channel.path(token)))
+}
+
+private func withPeers(_ body: (Channel, Channel) throws -> Void) throws {
+    let token = UUID()
+    var peer: Channel?
+    let app = try Channel.listen(token: token, expectedUser: getuid()) {
+        peer = try Channel.connect(token: token, user: getuid(), pid: getpid())
+    }
+    let helper = try #require(peer)
+    defer {
+        app.finish()
+        helper.finish()
+    }
+    try body(app, helper)
+}
+
+@Test func versionedSessionCarriesCommandsAndConfirmedState() throws {
+    try withPeers { app, helper in
+        try helper.sendGreeting()
+        try app.startClient()
+        try helper.checkGreeting()
+        let hardware = TestHardware()
+        let controller = Controller(hardware, waitForAdapter: {})
+        let original = try PowerSettings(reading: hardware).registers
+        let now = Date(timeIntervalSinceReferenceDate: 700_000_000.125)
+        let context = LimitContext(expected: original, original: original.disabled, keepOnQuit: false)
+        for command in [
+            Command.batteryHour, .mains, .battery, .mains, .fullOnce(expected: original.thresholds),
+            .limit(80, context: context), .cancelFull, .limit(90, context: context), .finish,
+        ] {
+            try app.send(request: .command(command))
+            let request = try #require(try helper.receiveRequest(wait: 100))
+            #expect(request == .command(command))
+            let result = try controller.perform(command, now: now)
+            try helper.send(reply: .success(result))
+            let reply = try app.receiveReply()
+            #expect(reply == result)
+            try reply.verify(command)
+        }
+        #expect(hardware.values[.active] == 0)
+        let energy = PowerRequest.energy(EnergyModeChange(source: .battery, mode: .low))
+        try app.send(request: energy)
+        #expect(try helper.receiveRequest(wait: 100) == energy)
+        try helper.send(reply: .failure(.modeUnsupported))
+        #expect(throws: ControlError.modeUnsupported) { _ = try app.receiveReply() }
+        try helper.send(reply: .success(.idle))
+        #expect(try app.receiveReply() == .idle)
+    }
+}
+
+@Test func incompatiblePeerCannotReceiveACommand() throws {
+    try withPeers { app, helper in
+        try helper.send(0xA7)
+        try helper.send(99)
+        #expect(throws: ControlError.connection) { try app.startClient() }
+        #expect(try helper.receive(wait: 1) == nil)
+    }
+    try withPeers { app, helper in
+        try app.send(80)
+        #expect(throws: ControlError.connection) { try helper.startHelper() }
+    }
+}
+
+@Test func invalidOrTruncatedRepliesBreakTheConnection() throws {
+    for index in [0, 1, 3, 4, 5, 14] {
+        try withPeers { app, helper in
+            var bytes = try PowerCommandResult.idle.payload()
+            bytes[index] = 9
+            try helper.send(0)
+            for value in bytes { try helper.send(value) }
+            #expect(throws: ControlError.connection) { _ = try app.receiveReply() }
+        }
+    }
+    try withPeers { app, helper in
+        try helper.send(0)
+        try helper.send(2)
+        helper.finish()
+        #expect(throws: ControlError.connection) { _ = try app.receiveReply() }
+    }
+}
+
+@Test func confirmedRecoveryDoesNotRequireUnrelatedReadings() throws {
+    let hw = TestHardware()
+    let controller = Controller(hw, waitForAdapter: {})
+    try controller.apply(.battery)
+    hw.values[.upper] = nil
+    hw.batteryError = .batteryMissing
+    let result = try controller.perform(.mains)
+    #expect(result.registers == nil && result.adapterEnabled == true && result.temporary == nil)
+    try result.verify(.mains)
+    try controller.perform(.finish).verify(.finish)
 }

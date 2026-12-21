@@ -27,23 +27,29 @@ struct ActionRow: View {
             .frame(minHeight: 32)
             .contentShape(Rectangle())
         }
-        .buttonStyle(MenuRowStyle())
+        .buttonStyle(RowButtonStyle())
         .padding(.horizontal, -inset)
     }
 }
 
-private struct MenuRowStyle: ButtonStyle {
+struct RowButtonStyle: ButtonStyle {
+    var inset = EdgeInsets()
+    var cornerRadius: CGFloat = 6
+    var highlighted = false
     @Environment(\.panelPalette) private var palette
     @Environment(\.isEnabled) private var enabled
     @State private var hovering = false
 
     func makeBody(configuration: Configuration) -> some View {
+        let feedback = configuration.isPressed ? palette.pressed : (enabled && hovering ? palette.hover : .clear)
         configuration.label
             .foregroundStyle(enabled ? Color.primary : palette.disabledText)
-            .background(
-                configuration.isPressed ? palette.pressed : (enabled && hovering ? palette.hover : .clear),
-                in: .rect(cornerRadius: 6)
-            )
+            .background {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(highlighted ? Color.accentColor.opacity(0.09) : .clear)
+                    .fill(feedback)
+                    .padding(inset)
+            }
             .onHover { hovering = $0 }
     }
 }

@@ -1,8 +1,11 @@
 import PowerKit
 
 @MainActor
-func diagnose(power: PowerClient = .live()) throws {
-    let sample = try power.read()
+func diagnose() throws {
+    print(AppMetadata.current.title)
+    guard case .sample(let sample, let modes) = try PowerInputs.live().read(pending: false) else {
+        throw ControlError.unavailable
+    }
     let source = sample.source
     let state = sample.settings
     var meter = RuntimeMeter()
@@ -10,7 +13,6 @@ func diagnose(power: PowerClient = .live()) throws {
     var monitor = ChargeMonitor()
     monitor.update(source, settings: state, reading: sample.telemetry)
     let runtime = estimate?.formatted ?? (meter.collecting ? "collecting" : "unavailable")
-    let modes = power.modes.read()
     for source in EnergySource.allCases {
         if let profile = modes[source] {
             print(
@@ -18,10 +20,10 @@ func diagnose(power: PowerClient = .live()) throws {
             )
         }
     }
-    print("Health=\(power.capacity().map(String.init) ?? "unavailable") Runtime=\(runtime)")
+    print("Health=\(HealthReport.read().map(String.init) ?? "unavailable") Runtime=\(runtime)")
     print("Charge=\(source.percent) AC=\(source.onAC) charging=\(source.charging) adapter=\(state.adapterEnabled)")
     let saved = PreferencesViewModel().savedLimit
-    let requested = saved?.applied == state.thresholds ? saved?.target.upper : nil
+    let requested = saved?.requestedLimit(matching: state.thresholds)
     print("Limit=\(requested ?? state.limit) lower=\(state.thresholds?.lower ?? 0)")
     if let level = state.firmwareCharge { print("FirmwareCharge=\(level)") }
     if let sample = sample.telemetry {

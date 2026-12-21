@@ -10,11 +10,29 @@ enum HealthReport {
             guard let health = section["sppower_battery_health_info"] as? [String: Any],
                 let raw = health["sppower_battery_health_maximum_capacity"]
             else { continue }
-            // The localized string can contain a non-breaking space before the percent sign.
-            let text = String(describing: raw).filter { !$0.isWhitespace && $0 != "%" }
-            if let value = Int(text), (1...100).contains(value) { return value }
+            if let value = percentage(raw) { return value }
         }
         return nil
+    }
+
+    private static func percentage(_ raw: Any) -> Int? {
+        if let number = raw as? NSNumber {
+            guard CFGetTypeID(number) != CFBooleanGetTypeID(), let value = Int(exactly: number.doubleValue),
+                (1...100).contains(value)
+            else { return nil }
+            return value
+        }
+        guard let string = raw as? String else { return nil }
+        // A localized percent sign can be preceded by a non-breaking space.
+        var text = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.last == "%" {
+            text.removeLast()
+            text = text.trimmingCharacters(in: .whitespaces)
+        }
+        guard text.utf8.allSatisfy({ (48...57).contains($0) }), let value = Int(text),
+            (1...100).contains(value)
+        else { return nil }
+        return value
     }
 
     static func read() -> Int? {

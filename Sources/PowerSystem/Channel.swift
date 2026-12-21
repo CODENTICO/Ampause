@@ -5,6 +5,7 @@ import SMCBridge
 
 package final class Channel {
     private var descriptor: Int32
+    private var monitor: DispatchSourceRead?
 
     private init(descriptor: Int32) { self.descriptor = descriptor }
 
@@ -34,33 +35,74 @@ package final class Channel {
         return Channel(descriptor: fd)
     }
 
+    // Only the app watches its idle socket. A nonblocking peek never consumes a
+    // pending reply. The cancellation handler owns the fd until callbacks drain.
+    package func watchDisconnect(_ notify: @escaping @Sendable () -> Void) throws {
+        guard descriptor >= 0, monitor == nil else { throw ControlError.connection }
+        let fd = descriptor
+        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .global(qos: .utility))
+        source.setEventHandler {
+            var byte: UInt8 = 0
+            let count = recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT)
+            if count == 0 || (count < 0 && errno != EWOULDBLOCK && errno != EINTR) {
+                notify()
+            }
+        }
+        source.setCancelHandler { close(fd) }
+        monitor = source
+        source.activate()
+    }
+
+    package func exchange(_ request: PowerRequest) throws -> PowerCommandResult {
+        monitor?.suspend()
+        defer { monitor?.resume() }
+        try send(request: request)
+        return try receiveReply()
+    }
+
     package func finish() {
         guard descriptor >= 0 else { return }
-        close(descriptor)
+        if let monitor {
+            monitor.cancel()
+            self.monitor = nil
+        } else {
+            close(descriptor)
+        }
         descriptor = -1
     }
 
-    package func send(_ byte: UInt8) throws {
+    func send(_ byte: UInt8) throws {
         var value = byte
         guard write(descriptor, &value, 1) == 1 else { throw ControlError.connection }
     }
 
-    package func send(command: Command) throws {
+    func send(command: Command) throws {
         guard let byte = command.byte else { throw ControlError.invalid }
-        if case .limit(let percent, let context) = command {
+        switch command {
+        case .limit(let percent, let context):
             guard let context else { throw ControlError.invalid }
             _ = try context.target(for: percent)
             try send(byte)
             for value in context.bytes { try send(value) }
-        } else {
+        case .fullOnce(let expected):
+            guard let expected else { throw ControlError.invalid }
             try send(byte)
+            try send(UInt8(expected.upper))
+            try send(UInt8(expected.lower))
+        default: try send(byte)
         }
     }
 
     /// A truncated or invalid payload terminates the session. Never interpret
     /// the remaining bytes as a separate power request.
-    package func command(startingWith byte: UInt8) throws -> Command? {
+    func command(startingWith byte: UInt8) throws -> Command? {
         guard let command = Command(byte: byte) else { return nil }
+        if case .fullOnce = command {
+            guard let upper = try receive(wait: 1_000), let lower = try receive(wait: 1_000)
+            else { throw ControlError.connection }
+            guard let pair = try? Thresholds(upper: Int(upper), lower: Int(lower)) else { throw ControlError.invalid }
+            return .fullOnce(expected: pair)
+        }
         guard case .limit(let percent, _) = command else { return command }
         var bytes = [UInt8]()
         for _ in 0..<LimitContext.byteCount {
@@ -72,7 +114,7 @@ package final class Channel {
         return .limit(percent, context: context)
     }
 
-    package func receive(wait: Int32) throws -> UInt8? {
+    func receive(wait: Int32) throws -> UInt8? {
         guard descriptor >= 0 else { throw ControlError.connection }
         var reader = pollfd(fd: descriptor, events: Int16(POLLIN), revents: 0)
         var value: UInt8 = 0

@@ -23,7 +23,7 @@ SOURCE_TYPES = {
 }
 BUNDLE_FILES = {
     "MacOS/Ampause", "Helpers/PowerControl", "_CodeSignature/CodeResources",
-    "Info.plist", "Resources/AppIcon.icns", "Resources/LICENSE.txt",
+    "Info.plist", "Resources/AppIcon.icns", "Resources/LICENSE.txt", "Resources/CHANGELOG.md",
     "Resources/en.lproj/Localizable.strings", "Resources/ru.lproj/Localizable.strings",
 }
 PRIVATE_PATH = re.compile(
@@ -47,7 +47,7 @@ ALLOWED_IMPORTS = {
     "Sources/PowerControl": {"Foundation", "PowerKit", "PowerSystem"},
     "Sources/Ampause/Application": {"AppKit", "PowerKit"},
     "Sources/Ampause/Services": {
-        "AppKit", "Foundation", "IOKit", "PowerKit", "PowerSystem", "Security", "ServiceManagement",
+        "AppKit", "CryptoKit", "Foundation", "IOKit", "MachO", "PowerKit", "PowerSystem", "Security", "ServiceManagement",
     },
     "Sources/Ampause/Presentation": {"AppKit", "Foundation", "PowerKit", "SwiftUI"},
     "Sources/Ampause/Views": {"AppKit", "SwiftUI"},
@@ -83,11 +83,41 @@ def check_png(path, data):
     raise SystemExit(f"{path}: invalid PNG or trailing data")
 
 
+def check_architecture(name, text):
+    imports = set(IMPORTS.findall(text))
+    for prefix, allowed in ALLOWED_IMPORTS.items():
+        if name.startswith(prefix + "/") and imports - allowed:
+            raise SystemExit(f"{name}: unexpected module dependency")
+    if not name.startswith("Sources/") or not name.endswith(".swift"):
+        return
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.S)
+    if name.startswith("Sources/Ampause/"):
+        if "PowerSystem" in imports and name not in {
+            "Sources/Ampause/Services/PowerReader.swift", "Sources/Ampause/Services/Session.swift",
+        }:
+            raise SystemExit(f"{name}: use the injected power client")
+        if name != "Sources/Ampause/Services/AppMetadata.swift" and re.search(
+            r'\b(?:CFBundleShortVersionString|CFBundleVersion|AmpauseUpdatePublicKey)\b', code
+        ):
+            raise SystemExit(f"{name}: use AppMetadata for bundle metadata")
+        if name.startswith(("Sources/Ampause/Views/", "Sources/Ampause/Presentation/")) and re.search(
+            r"\b(?:UserDefaults|FileManager|URLSession|PowerClient|PowerInputs|PowerReader|PowerSession|UpdateInstaller)\b",
+            code,
+        ):
+            raise SystemExit(f"{name}: keep I/O and power operations outside presentation")
+        if name != "Sources/Ampause/ViewModels/ChargeLimitManager.swift" and re.search(
+            r"\.\s*(?:savedLimit|keepLimitOnQuit|dischargeToLimit)\s*=(?!=)", code
+        ):
+            raise SystemExit(f"{name}: apply limit changes through ChargeLimitManager")
+    if name != "Sources/PowerKit/PowerWriter.swift" and re.search(
+        r"\.write\s*\([^()\n]*,\s*to:\s*\.(?:adapter|active|upper|lower)\b", code
+    ):
+        raise SystemExit(f"{name}: use PowerWriter for verified register writes")
+
+
 def check_code(path, text):
     name = path.as_posix()
-    for prefix, allowed in ALLOWED_IMPORTS.items():
-        if name.startswith(prefix + "/") and set(IMPORTS.findall(text)) - allowed:
-            raise SystemExit(f"{name}: unexpected module dependency")
+    check_architecture(name, text)
     # Localized test strings and string tables may contain non-English text.
     if path.suffix in {".swift", ".c", ".h", ".strings"}:
         comments = re.findall(r'//[^\n]*|/\*.*?\*/', text, re.S)
@@ -144,6 +174,8 @@ def check_bundle(contents):
     files = {p.relative_to(contents).as_posix() for p in items if p.is_file()}
     if files != BUNDLE_FILES:
         raise SystemExit("Unexpected or missing app bundle files")
+    if (contents / "Info.plist").read_bytes() != (ROOT / "Resources/Info.plist").read_bytes():
+        raise SystemExit("Packaged app metadata differs from Resources/Info.plist")
     for name in files:
         check_data(name, (contents / name).read_bytes())
 

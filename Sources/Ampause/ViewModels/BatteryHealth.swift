@@ -23,6 +23,10 @@ final class BatteryHealth {
         }
     }
 
+    func waitForRefresh() async {
+        await task?.value
+    }
+
     func invalidate() {
         task?.cancel()
         task = nil

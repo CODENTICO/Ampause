@@ -42,6 +42,7 @@ for language in en ru; do
         "$contents/Resources/$language.lproj/Localizable.strings"
 done
 cmp LICENSE "$contents/Resources/LICENSE.txt"
+cmp CHANGELOG.md "$contents/Resources/CHANGELOG.md"
 ln -s /Applications "$stage/Applications"
 hdiutil create -quiet -volname Ampause -srcfolder "$stage" -fs HFS+ -format UDZO "$work/$name"
 hdiutil verify -quiet "$work/$name"

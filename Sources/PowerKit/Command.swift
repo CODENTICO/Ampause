@@ -1,8 +1,13 @@
-// Only limit requests carry a fixed-size payload. No caller-supplied key,
+// Limit and top-up requests carry fixed-size payloads. No caller-supplied key,
 // executable or path ever crosses the control channel.
 package enum Command: Equatable, Sendable {
-    case mains, battery, batteryHour, fullOnce, cancelFull, finish
+    case mains, battery, batteryHour, cancelFull, finish
+    case fullOnce(expected: Thresholds?)
     case limit(Int, context: LimitContext? = nil)
+
+    // The panel requests a top-up. The view model binds the observed thresholds
+    // before authorization, and the channel requires them on the wire.
+    package static var fullOnce: Self { .fullOnce(expected: nil) }
 
     package var byte: UInt8? {
         switch self {
@@ -65,7 +70,7 @@ package struct LimitContext: Equatable, Sendable {
 
     package init(bytes: [UInt8]) throws {
         guard bytes.count == Self.byteCount, bytes[6] <= 1,
-            bytes[7] == 0 || (11...100).contains(bytes[7])
+            bytes[7] == 0 || PowerPolicy.limitRange.dropFirst().contains(Int(bytes[7]))
         else { throw ControlError.invalid }
         func registers(_ offset: Int) throws -> LimitRegisters {
             guard

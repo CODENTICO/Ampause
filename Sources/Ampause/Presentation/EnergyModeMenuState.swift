@@ -20,6 +20,7 @@ struct EnergyModeChoice: Hashable {
 struct EnergyModeGroup: Identifiable {
     let id: EnergySource
     let profile: EnergyProfile
+    var symbol: String { id == .adapter ? "powerplug" : "battery.75percent" }
     var title: String { id == .adapter ? localized("On Power Adapter") : localized("On Battery") }
     var selected: EnergyModeChoice { EnergyModeChoice(source: id, mode: profile.selected) }
     var choices: [EnergyModeChoice] {

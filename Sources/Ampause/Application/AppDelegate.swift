@@ -4,16 +4,22 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model: ChargeViewModel
     private let family: MacFamily
-    private(set) lazy var panel = PanelWindow(model: model)
-    private(set) lazy var item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private(set) lazy var settingsMenu = SettingsMenu(model: model).makeMenu()
-    private let events = PowerEvents()
-    private var menuBarButton: MenuBarButton?
+    private let windows: WindowCoordinator
+    private let menuBar: MenuBarController
+    private let updates: UpdateCoordinator
     private var terminating = false
+
+    var panel: PanelWindow { windows.panel }
+    var settingsWindow: SettingsWindow? { windows.settingsWindow }
+    var item: NSStatusItem { menuBar.item }
+    var settingsMenu: NSMenu { menuBar.settingsMenu }
 
     init(model: ChargeViewModel = ChargeViewModel(), family: MacFamily = .current) {
         self.model = model
         self.family = family
+        windows = WindowCoordinator(model: model)
+        menuBar = MenuBarController(model: model, windows: windows)
+        updates = UpdateCoordinator(model: model.updates)
     }
 
     static func desktopAlert() -> NSAlert {
@@ -47,40 +53,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if LoginLaunch.canRegister(Bundle.main.bundleURL) {
             model.loginItem.configureAtLaunch(automatic: atLogin)
         }
-        guard let button = item.button else { return }
-        menuBarButton = MenuBarButton(button)
-        button.target = self
-        button.action = #selector(statusItemClicked)
-        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        panel.onDismiss = { [weak self] in
-            self?.model.resetDraft()
-        }
-        let updateButton = { [weak self] in
-            guard let self else { return }
-            menuBarButton?.display(model.menuBarState)
-        }
-        model.onRefresh = updateButton
-        model.modes.onSelectionChange = updateButton
-        preferences.onMenuBarChange = updateButton
+        guard menuBar.attach() else { return }
         model.beginLimitManagement()
-        updateButton()
-        if atLogin {
-            powerChanged()
-            startObserving()
-        } else {
-            show()
-        }
+        updates.start { [weak self] in self?.terminating ?? true }
+        windows.start(atLogin: atLogin)
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard family != .desktop else { return .terminateNow }
         guard !terminating else { return .terminateLater }
+        guard updates.canQuit() else { return .terminateCancel }
         terminating = true
         Task {
             do {
                 try await model.prepareToQuit()
+                updates.installAfterRecovery()
                 sender.reply(toApplicationShouldTerminate: true)
             } catch {
+                if updates.cancelAfterRecoveryFailure(error) {
+                    terminating = false
+                    sender.reply(toApplicationShouldTerminate: false)
+                    return
+                }
                 let alert = NSAlert()
                 alert.alertStyle = .warning
                 alert.messageText = localized("Couldn’t confirm the power settings before quitting.")
@@ -91,59 +85,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let quit = alert.runModal() == .alertSecondButtonReturn
                 terminating = quit
                 sender.reply(toApplicationShouldTerminate: quit)
-                if !quit { show() }
+                if !quit { windows.show() }
             }
         }
         return .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        events.stop()
+        updates.stop()
+        windows.stop()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         guard family != .desktop else { return false }
-        if !panel.isVisible, !LoginLaunch.isAutomatic(NSAppleEventManager.shared().currentAppleEvent) {
-            show()
+        if !windows.showingPanel, !LoginLaunch.isAutomatic(NSAppleEventManager.shared().currentAppleEvent) {
+            windows.show()
         }
         return true
     }
 
-    func powerChanged() {
-        model.refresh()
-        if panel.isVisible { model.readings.refreshHealth() }
-    }
-
-    @objc private func statusItemClicked() {
-        if let event = NSApp.currentEvent,
-            event.type == .rightMouseUp
-                || (event.type == .leftMouseUp && event.modifierFlags.contains(.control))
-        {
-            panel.dismissPanel()
-            model.loginItem.refresh()
-            menuBarButton?.showSettings(settingsMenu)
-        } else if panel.isVisible {
-            panel.dismissPanel()
-        } else {
-            show()
-        }
-    }
-
-    private func show() {
-        guard let button = item.button else { return }
-        model.loginItem.refresh()
-        model.refresh()
-        model.readings.refreshHealth()
-        panel.present(under: button)
-        startObserving()
-    }
-
-    private func startObserving() {
-        events.start(
-            isVisible: { [weak self] in self?.panel.isVisible == true },
-            refresh: { [weak self] woke in
-                if woke { self?.model.readings.resetRuntime() }
-                self?.powerChanged()
-            })
-    }
+    func powerChanged() { windows.powerChanged() }
 }

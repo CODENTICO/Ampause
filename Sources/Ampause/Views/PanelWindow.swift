@@ -26,12 +26,14 @@ final class PanelWindow: NSPanel {
     private weak var statusButton: NSStatusBarButton?
     private var anchor: PanelAnchor?
     private var size = CGSize(width: PanelSurface.width, height: 330)
+    private let model: ChargeViewModel
     var onDismiss: (() -> Void)?
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
     init(model: ChargeViewModel) {
+        self.model = model
         super.init(
             contentRect: CGRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -105,6 +107,19 @@ final class PanelWindow: NSPanel {
             context.allowsImplicitAnimation = false
             setFrame(target, display: false, animate: false)
         }
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command {
+            switch event.charactersIgnoringModifiers {
+            case ",": model.openSettings?()
+            case "r": model.refreshFromMenu()
+            case "q": NSApp.terminate(nil)
+            default: return super.performKeyEquivalent(with: event)
+            }
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
     }
 
     override func cancelOperation(_ sender: Any?) { dismissPanel() }

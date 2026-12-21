@@ -7,9 +7,10 @@ final class PowerEvents: NSObject {
     private static let changed = Notification.Name("AmpausePowerSourceChanged")
     private var source: CFRunLoopSource?
     private var polling: Task<Void, Never>?
+    private(set) var pollingInterval: Duration?
     private var refresh: ((Bool) -> Void)?
 
-    func start(isVisible: @escaping () -> Bool, refresh: @escaping (_ woke: Bool) -> Void) {
+    func start(live: Bool, refresh: @escaping (_ woke: Bool) -> Void) {
         stop()
         self.refresh = refresh
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -25,13 +26,22 @@ final class PowerEvents: NSObject {
                 }
             }, nil)?.takeRetainedValue()
         if let source { CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes) }
+        schedule(live: live)
+    }
+
+    // Changing pages should neither replace the system subscriptions nor
+    // wait for a background sleep to finish before starting live updates.
+    func schedule(live: Bool) {
+        let interval = Duration.seconds(live ? 4 : 60)
+        guard let refresh, pollingInterval != interval else { return }
+        polling?.cancel()
+        pollingInterval = interval
         polling = Task {
             while !Task.isCancelled {
-                let visible = isVisible()
                 do {
-                    try await Task.sleep(
-                        for: .seconds(visible ? 4 : 60), tolerance: .milliseconds(visible ? 250 : 4000))
+                    try await Task.sleep(for: interval, tolerance: .milliseconds(live ? 250 : 4000))
                 } catch { break }
+                guard !Task.isCancelled else { break }
                 refresh(false)
             }
         }
@@ -45,6 +55,7 @@ final class PowerEvents: NSObject {
     func stop() {
         polling?.cancel()
         polling = nil
+        pollingInterval = nil
         if let source { CFRunLoopSourceInvalidate(source) }
         source = nil
         refresh = nil

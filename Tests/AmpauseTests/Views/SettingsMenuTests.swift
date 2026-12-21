@@ -4,9 +4,24 @@ import Testing
 
 @testable import Ampause
 
+@Test func settingsShowInstalledVersionWithoutBuildNumber() throws {
+    let app = AppMetadata.current
+    let installed = try #require(app.version)
+    #expect(app.title == "Ampause \(installed.number)")
+    #expect(app.updatePublicKey?.count == 32)
+    #expect(!AppResources.license.isEmpty)
+    #expect(!app.isRunningBundle)
+    let info = ["CFBundleShortVersionString": "2.0.0", "CFBundleVersion": "999"]
+    #expect(AppMetadata(info: info).title == "Ampause 2.0.0")
+    for bad in [nil, ["CFBundleVersion": "999"], ["CFBundleShortVersionString": "01.2.3"]] {
+        let invalid = AppMetadata(info: bad)
+        #expect(invalid.version == nil && invalid.title == "Ampause")
+    }
+}
+
 @MainActor
 func verifySettingsClicks(
-    _ button: NSStatusBarButton, startup: AppDelegate, model: ChargeViewModel, panelMenu: NSMenu
+    _ button: NSStatusBarButton, startup: AppDelegate, model: ChargeViewModel
 ) throws {
     let preferences = model.preferences
     let bar = try #require(button.window)
@@ -44,69 +59,73 @@ func verifySettingsClicks(
     try click(right: true)
     #expect(openings.withLock { $0 } == 1)
     #expect(!startup.panel.isVisible)
-    try compareMenu(menu, with: panelMenu)
-    let discharge = localized("Discharge to Charge Limit")
-    let dischargeIndex = try #require(menu.items.firstIndex { $0.title == discharge })
-    #expect(menu.items[dischargeIndex].state == .off)
-    menu.performActionForItem(at: dischargeIndex)
-    #expect(preferences.dischargeToLimit)
-    model.setDischargeToLimit(false)
-    let limit = localized("Keep Charge Limit on Quit")
-    let limitIndex = try #require(menu.items.firstIndex { $0.title == limit })
-    #expect(menu.items[limitIndex].state == .off)
-    menu.performActionForItem(at: limitIndex)
-    #expect(preferences.keepLimitOnQuit)
+    let version = AppMetadata.current.title
+    let refreshTitle = expectedText("Refresh Readings", "Обновить показания")
+    let settings = expectedText("Settings…", "Настройки…")
+    let commands = menu.items.filter { !$0.isHidden && !$0.isSeparatorItem }
+    #expect(
+        commands.map(\.title) == [
+            version, settings, refreshTitle, localized("Check for Updates…"), localized("Quit Ampause"),
+        ])
+    #expect(menu.item(withTitle: version)?.isEnabled == false)
+    #expect(menu.item(withTitle: settings)?.keyEquivalent == ",")
+    #expect(menu.item(withTitle: refreshTitle)?.keyEquivalent == "r")
+    #expect(startup.settingsWindow == nil)
+    menu.performActionForItem(at: try #require(menu.items.firstIndex { $0.title == settings }))
+    let window = try #require(startup.settingsWindow)
+    defer { window.close() }
+    #expect(window.isVisible)
+    #expect(!startup.panel.isVisible)
+    window.navigation.select(.battery)
+    window.close()
+    #expect(!window.isVisible)
     #expect(model.menuBarState.indicator == .lowPower)
-    let color = localized("Show Charge Indicator in Color")
-    let index = try #require(menu.items.firstIndex { $0.title == color })
-    #expect(menu.items[index].state == .on)
-    menu.performActionForItem(at: index)
-    #expect(!preferences.colorIndicator)
+    preferences.colorIndicator = false
     #expect(model.menuBarState.indicator == .neutral)
     preferences.showRuntime = true
     try click(control: true)
     #expect(openings.withLock { $0 } == 2)
     #expect(!startup.panel.isVisible)
-    #expect(menu.item(withTitle: color)?.state == .off)
-    #expect(menu.item(withTitle: localized("Show Time Remaining"))?.state == .on)
-
     try click()
     #expect(startup.panel.isVisible)
     let content = try #require(startup.panel.contentView)
     let dark = content.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
     try verifyGaugeColor(panelBitmap(content, dark: dark), expected: .neutral)
-    let reopened = try openPanelMenu(in: content, title: "")
-    #expect(reopened.item(withTitle: color)?.state == .off)
-    let toggle = try #require(reopened.items.firstIndex { $0.title == color })
-    reopened.performActionForItem(at: toggle)
-    #expect(preferences.colorIndicator)
+    preferences.colorIndicator = true
     #expect(model.menuBarState.indicator == .lowPower)
     content.needsLayout = true
     try verifyGaugeColor(panelBitmap(content, dark: dark), expected: .lowPower)
-    try click(right: true)
-    #expect(menu.item(withTitle: color)?.state == .on)
-    #expect(openings.withLock { $0 } == 3)
-    #expect(!startup.panel.isVisible)
-    try click()
-    #expect(startup.panel.isVisible)
-    try click()
-    #expect(!startup.panel.isVisible)
-    #expect(openings.withLock { $0 } == 3)
-}
-
-@MainActor
-private func compareMenu(_ menu: NSMenu, with reference: NSMenu) throws {
-    let items = menu.items.filter { !$0.isHidden }
-    let expected = reference.items.filter { !$0.isHidden }
-    try #require(!items.isEmpty && items.count == expected.count)
-    for (item, other) in zip(items, expected) {
-        #expect(item.title == other.title)
-        #expect(item.isSeparatorItem == other.isSeparatorItem)
-        #expect(item.state == other.state)
-        #expect(item.keyEquivalent == other.keyEquivalent)
-        #expect(item.hasSubmenu == other.hasSubmenu)
-        if let submenu = item.submenu, let otherSubmenu = other.submenu {
-            try compareMenu(submenu, with: otherSubmenu)
-        }
+    func command(_ key: String, code: UInt16, in target: NSWindow) throws -> Bool {
+        let shortcut = try #require(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: .command,
+                timestamp: 0, windowNumber: target.windowNumber, context: nil,
+                characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code))
+        return target.performKeyEquivalent(with: shortcut)
     }
+    #expect(try command(",", code: 43, in: startup.panel))
+    #expect(!startup.panel.isVisible)
+    #expect(window.isVisible)
+    #expect(window === startup.settingsWindow)
+    #expect(window.navigation.page == .battery)
+    let searchRequest = window.navigation.searchRequest
+    #expect(try command("f", code: 3, in: window))
+    #expect(window.navigation.searchRequest == searchRequest + 1)
+    #expect(try command("[", code: 33, in: window))
+    #expect(window.navigation.page == .general)
+    #expect(try command("]", code: 30, in: window))
+    #expect(window.navigation.page == .battery)
+    #expect(try command("w", code: 13, in: window))
+    #expect(!window.isVisible)
+    try click(right: true)
+    #expect(openings.withLock { $0 } == 3)
+    #expect(!startup.panel.isVisible)
+    let refresh = try #require(menu.items.firstIndex { $0.title == refreshTitle })
+    menu.performActionForItem(at: refresh)
+    #expect(startup.panel.isVisible)
+    #expect(model.readings.refreshFeedback != nil)
+    try click()
+    #expect(!startup.panel.isVisible)
+    #expect(model.readings.refreshFeedback == nil)
+    #expect(openings.withLock { $0 } == 3)
 }

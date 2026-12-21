@@ -20,25 +20,21 @@ struct ChargeLimitEditor: View {
 private struct LimitPresets: View {
     @Binding var selection: Int
 
-    private func label(for value: Int) -> String {
-        value == 100 ? localized("No Limit") : "\(value)%"
-    }
-
     var body: some View {
         Menu {
-            ForEach([60, 70, 80, 90, 100], id: \.self) { value in
+            ForEach(ChargePanelState.presets, id: \.self) { value in
                 Button {
                     selection = value
                 } label: {
                     if selection == value {
-                        Label(label(for: value), systemImage: "checkmark")
+                        Label(ChargePanelState.limitLabel(value), systemImage: "checkmark")
                     } else {
-                        Text(label(for: value))
+                        Text(ChargePanelState.limitLabel(value))
                     }
                 }
             }
         } label: {
-            Text(label(for: selection)).monospacedDigit().fontWeight(.medium)
+            Text(ChargePanelState.limitLabel(selection)).monospacedDigit().fontWeight(.medium)
         }
         .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
         .accessibilityLabel(localized("Charge limit presets"))

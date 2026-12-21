@@ -1,5 +1,26 @@
 import Foundation
 
+/// The registry can repeat a snapshot across several source notifications.
+/// A cumulative counter sampled at the switch can be a baseline, but an
+/// instantaneous wattage from that second is ambiguous.
+struct PowerSampleWindow {
+    static let maxAge: TimeInterval = 150
+    private(set) var onAdapter: Bool?
+    private(set) var startedAt = Date.distantPast
+
+    @discardableResult
+    mutating func observe(onAdapter: Bool, now: Date, discardInitial: Bool = false) -> Bool {
+        let changed = self.onAdapter.map { $0 != onAdapter } ?? discardInitial
+        if changed { startedAt = now }
+        self.onAdapter = onAdapter
+        return changed
+    }
+
+    func contains(_ timestamp: Date, now: Date) -> Bool {
+        timestamp >= startedAt && (0...Self.maxAge).contains(now.timeIntervalSince(timestamp))
+    }
+}
+
 package struct LoadSample: Equatable, Sendable {
     package let remainingMAh: Double
     package let voltageMV: Double

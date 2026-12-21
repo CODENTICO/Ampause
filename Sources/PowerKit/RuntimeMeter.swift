@@ -16,15 +16,14 @@ package struct RuntimeMeter {
     package init() {}
 
     private var samples: [LoadSample] = []
-    private var previousAC: Bool?
+    private var window = PowerSampleWindow()
     package var collecting: Bool { !samples.isEmpty }
 
     package mutating func estimate(
         onAC: Bool, systemSeconds: TimeInterval, sample: LoadSample?,
         now: Date = Date()
     ) -> RuntimeEstimate? {
-        if previousAC != onAC { samples.removeAll() }
-        previousAC = onAC
+        if window.observe(onAdapter: onAC, now: now) { samples.removeAll() }
         // macOS returns negative sentinel values on AC and before it has an estimate.
         if !onAC, systemSeconds.isFinite, systemSeconds > 0, systemSeconds <= 7 * 86400 {
             samples.removeAll()
@@ -32,7 +31,7 @@ package struct RuntimeMeter {
         }
         guard let sample, (1...30_000).contains(sample.remainingMAh),
             (3_000...25_000).contains(sample.voltageMV), sample.accumulatedLoad >= 0,
-            sample.count >= 0, (0...150).contains(now.timeIntervalSince(sample.updated))
+            sample.count >= 0, window.contains(sample.updated, now: now)
         else {
             samples.removeAll()
             return nil
@@ -42,7 +41,7 @@ package struct RuntimeMeter {
         // must never give its instantaneous power more weight.
         if let last = samples.last,
             sample.updated < last.updated || sample.count < last.count || sample.accumulatedLoad < last.accumulatedLoad
-                || sample.updated.timeIntervalSince(last.updated) > 150
+                || sample.updated.timeIntervalSince(last.updated) > PowerSampleWindow.maxAge
         {
             samples.removeAll()
         }

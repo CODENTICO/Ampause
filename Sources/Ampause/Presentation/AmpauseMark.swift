@@ -18,9 +18,18 @@ enum AmpauseMark {
         if let bolt { drawBolt(color: bolt, compact: false) }
     }
 
-    static func draw(color: NSColor, compact: Bool = false) {
-        drawRing(color: color, compact: compact)
-        drawBolt(color: color, compact: compact)
+    @MainActor static let applicationIcon = NSImage(size: NSSize(width: 1024, height: 1024), flipped: false) { _ in
+        drawAppIcon(compact: false)
+        return true
+    }
+
+    static func drawAppIcon(compact: Bool) {
+        let rect = NSRect(x: 100, y: 100, width: 824, height: 824)
+        let base = NSBezierPath(roundedRect: rect, xRadius: 188, yRadius: 188)
+        NSColor(srgbRed: 0.12, green: 0.125, blue: 0.14, alpha: 1).setFill()
+        base.fill()
+        drawRing(color: .white, compact: compact)
+        drawBolt(color: .white, compact: compact)
     }
 
     private static func drawRing(color: NSColor, compact: Bool) {

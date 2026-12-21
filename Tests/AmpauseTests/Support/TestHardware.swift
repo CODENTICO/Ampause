@@ -1,6 +1,29 @@
+import Foundation
 import PowerKit
 
 @testable import Ampause
+
+// Swift Testing runs cases concurrently. A simulated controller must never
+// inherit another case's saved limit, hold level or login migration marker.
+private final class TestDefaults: UserDefaults {
+    private let domain: String
+
+    init?(domain: String) {
+        self.domain = domain
+        super.init(suiteName: domain)
+    }
+
+    deinit { removePersistentDomain(forName: domain) }
+}
+
+extension ChargeViewModel {
+    convenience init(testing power: PowerClient) {
+        let defaults = TestDefaults(domain: "test." + UUID().uuidString)!
+        self.init(
+            preferences: PreferencesViewModel(defaults: defaults), loginItem: LoginItemViewModel(defaults: defaults),
+            power: power, updates: UpdateViewModel(defaults: defaults))
+    }
+}
 
 final class TestHardware: Hardware {
     var values: [Register: Int] = [.active: 2, .lower: 78, .upper: 80, .adapter: 0]
@@ -57,16 +80,26 @@ final class TestHardware: Hardware {
 }
 
 extension PowerClient {
+    var inputs: PowerInputs {
+        get {
+            guard case .immediate(let value) = source else { preconditionFailure("Expected a simulated reader") }
+            return value
+        }
+        set { source = .immediate(newValue) }
+    }
+
     static func simulated(_ device: TestHardware) -> Self {
         let controller = Controller(device, waitForAdapter: {})
         return Self(
-            battery: device.battery,
-            settings: { try PowerSettings(reading: device) },
-            telemetry: { nil },
-            timeRemaining: { -1 },
+            source: .immediate(
+                PowerInputs(
+                    battery: device.battery,
+                    settings: { try PowerSettings(reading: device) },
+                    telemetry: { nil },
+                    timeRemaining: { -1 }, profiles: { device.modes })),
             capacity: { 93 },
             modes: EnergyModeClient(read: { device.modes }, set: { try device.changeMode($0) }),
-            perform: { try controller.apply($0) }
+            perform: { try controller.perform($0) }
         )
     }
 }

@@ -15,7 +15,7 @@ import Testing
 @MainActor @Test func modeMenuTracksSystemChangesAndAvailability() throws {
     let hw = TestHardware()
     hw.modes[.adapter] = EnergyProfile(selected: .high, supportsLow: true, supportsHigh: true)
-    let model = ChargeViewModel(power: .simulated(hw))
+    let model = ChargeViewModel(testing: .simulated(hw))
     model.refresh()
     let modes = model.modes
     #expect(modes.currentTitle == expectedText("High Power", "Высокая мощность"))
@@ -73,7 +73,7 @@ import Testing
 
 @MainActor @Test func inactiveProfileCanChangeWithoutLosingTheDraft() async throws {
     let hw = TestHardware()
-    let model = ChargeViewModel(power: .simulated(hw))
+    let model = ChargeViewModel(testing: .simulated(hw))
     model.refresh()
     model.choose(75)
     let modes = model.modes
@@ -95,7 +95,7 @@ import Testing
 
 @MainActor @Test func selectionKeepsItsSourceWhenCableChanges() async throws {
     let hw = TestHardware()
-    let model = ChargeViewModel(power: .simulated(hw))
+    let model = ChargeViewModel(testing: .simulated(hw))
     model.refresh()
     let modes = model.modes
     let change = try #require(modes.groups.first?.choices.last)
@@ -116,7 +116,7 @@ import Testing
         client.modes.set = { _ in
             if cancel { throw ControlError.cancelled }
         }
-        let model = ChargeViewModel(power: client)
+        let model = ChargeViewModel(testing: client)
         model.refresh()
         model.apply(.fullOnce)
         try await waitForCommand(model)
@@ -134,7 +134,7 @@ import Testing
 
 @MainActor @Test func modeFollowsForcedBatteryAndAdapterRestoration() async throws {
     let hw = TestHardware()
-    let model = ChargeViewModel(power: .simulated(hw))
+    let model = ChargeViewModel(testing: .simulated(hw))
     model.refresh()
     let adapterChoice = try #require(model.modes.groups.first?.choices.last)
     model.apply(.batteryHour)

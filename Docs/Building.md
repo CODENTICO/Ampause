@@ -16,11 +16,13 @@ open ./Ampause.app
 
 [build.sh](../build.sh) packages the app with its privileged helper, localizations and icon. It signs the helper and app ad hoc and verifies the bundle. The app can change real power settings after authorization.
 
-Run `./Ampause.app/Contents/MacOS/Ampause --status` for a read-only report. The SMC line shows the current active flag and both stored thresholds. When `bfF0=0`, charging has no active Ampause limit even if `bfD0` and `bfE0` still hold nonzero values.
+Run `./Ampause.app/Contents/MacOS/Ampause --status` for a read-only report. The first line identifies the version of the app being inspected. The SMC line shows the current active flag and both stored thresholds. When `bfF0=0`, charging has no active Ampause limit even if `bfD0` and `bfE0` still hold nonzero values.
 
 During a hold, `Limit` shows the saved selection and `bfD0` shows the temporary ceiling. Compare `FirmwareCharge` with that ceiling. The power line gives the sample timestamp, adapter input and signed battery power in milliwatts. A negative battery value indicates discharge.
 
 To test menu bar positioning and resizing, run `AMPAUSE_TEST_WINDOW=1 swift test` in a desktop session. This test briefly displays a panel.
+
+Run `AMPAUSE_TEST_LANGUAGE=1 swift test --filter switchingLanguagesRelocalizesExistingState` separately. The test switches the test host's language while keeping the same power readings and restores the previous language when finished.
 
 ## Package a DMG
 
@@ -36,17 +38,34 @@ The [packaging script](../Scripts/release.sh) creates an arm64 DMG, its SHA-256 
 
 To verify a packaged app and its helper without administrator access, run `./Ampause.app/Contents/MacOS/Ampause --verify-bundle` from the directory containing the app. A successful check exits silently.
 
-The [release workflow](../.github/workflows/release.yml) publishes the DMG and checksum after checks pass on a new tag matching `v` followed by the app version. Use the checksum from the same release as the downloaded DMG.
+The [release workflow](../.github/workflows/release.yml) publishes the DMG, checksum and signed update manifest after checks pass on a new tag matching `v` followed by the app version. Use the checksum from the same release as the downloaded DMG.
 
-## Panel screenshots
+## Signing updates
 
-Run the panel tests in English and Russian. The tests save simulated readings in `.build/` for the active language. Use the default panel with Automatic energy mode and a neutral battery indicator. Strip EXIF metadata from each PNG before publication.
+The trusted Ed25519 public key is stored under `AmpauseUpdatePublicKey` in the app plist. Keep the corresponding private key outside the repository and back it up securely. The release workflow needs the matching base64-encoded key in the GitHub Actions secret `AMPAUSE_UPDATE_SIGNING_KEY`. It stops before publication if the key is absent or mismatched. Restrict release tags and review workflow changes before granting access to the key.
+
+For a local release, run the following command after packaging the DMG. It reads `$HOME/.config/ampause/update.key` unless the secret is provided in the environment. The output is a signed `.dmg.update.json` file next to the DMG. Keep all three files together when publishing.
+
+```sh
+swift Scripts/SignUpdate.swift sign "dist/Ampause-$version-arm64.dmg"
+AMPAUSE_TEST_UPDATE=1 swift test --filter packagedUpdateRoundTrip
+```
+
+Only for an independent distribution, `swift Scripts/SignUpdate.swift generate` creates a new key and prints its public part. It refuses to overwrite an existing key. Replacing the trusted key breaks updates from earlier builds unless a transition release is first signed with the old key.
+
+## README screenshots
+
+Run `panelLayout` and `settingsWindowLayout` in English and Russian. Both tests save screenshots in `.build/` for the active language. Use the default panel with Automatic energy mode and a neutral battery indicator, and the General page of the settings window. Strip EXIF metadata from each PNG before publication.
 
 ```sh
 xcrun pngcrush -q -rem eXIf .build/en-default.png Docs/PanelEN.png
 xcrun pngcrush -q -rem eXIf .build/en-default-dark.png Docs/PanelDarkEN.png
 xcrun pngcrush -q -rem eXIf .build/ru-default.png Docs/Panel.png
 xcrun pngcrush -q -rem eXIf .build/ru-default-dark.png Docs/PanelDark.png
+xcrun pngcrush -q -rem eXIf .build/en-settings-general.png Docs/SettingsEN.png
+xcrun pngcrush -q -rem eXIf .build/en-settings-general-dark.png Docs/SettingsDarkEN.png
+xcrun pngcrush -q -rem eXIf .build/ru-settings-general.png Docs/Settings.png
+xcrun pngcrush -q -rem eXIf .build/ru-settings-general-dark.png Docs/SettingsDark.png
 python3 Scripts/check_public.py
 ```
 

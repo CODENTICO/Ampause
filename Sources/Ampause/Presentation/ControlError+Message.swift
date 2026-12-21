@@ -1,12 +1,28 @@
 import Foundation
 import PowerKit
 
-func userMessage(for error: Error) -> String {
-    if let reason = error as? ControlError { return reason.message }
-    if error is PowerHelper.Failure {
-        return localized("Ampause couldn’t verify the app or its helper. Reinstall Ampause from a trusted source.")
+/// Retain only the reason. Resolve its text in the current interface language.
+enum UserNotice {
+    case control(ControlError)
+    case invalidBundle, login, other
+
+    init(_ error: Error) {
+        switch error {
+        case let reason as ControlError: self = .control(reason)
+        case is PowerHelper.Failure: self = .invalidBundle
+        default: self = .other
+        }
     }
-    return localized("The operation failed. Try again.")
+
+    var message: String {
+        switch self {
+        case .control(let reason): reason.message
+        case .invalidBundle:
+            localized("Ampause couldn’t verify the app or its helper. Reinstall Ampause from a trusted source.")
+        case .login: localized("Couldn’t change the login setting. Check Login Items in System Settings.")
+        case .other: localized("The operation failed. Try again.")
+        }
+    }
 }
 
 extension ControlError {
@@ -23,7 +39,7 @@ extension ControlError {
         case .verification: localized("The controller didn’t confirm the new settings. The change was canceled.")
         case .rollback: localized("Couldn’t restore the settings. Check the power source and charge limit.")
         case .inactive: localized("Connect the adapter and check the power source.")
-        case .low: localized("The battery must be above 20% to turn off the adapter.")
+        case .low: localized("The battery must be above \(PowerPolicy.adapterRecoveryLevel)% to turn off the adapter.")
         case .invalid: localized("This command is unavailable in the current mode.")
         case .limitChanged: localized("The charge limit changed outside Ampause. Check the current limit.")
         case .connection: localized("Lost connection to the helper. Check the power source and try again.")

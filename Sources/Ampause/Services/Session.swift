@@ -5,41 +5,66 @@ import PowerSystem
 // The privileged process connects back to this app for the lifetime of a single
 // session. It exits on EOF, including when the UI is force-quit.
 actor Session {
-    private var channel: Channel?
+    private let events: ConnectionEvents
+    private let connect: @Sendable (UUID) throws -> Channel
+    private var connection: (id: UUID, channel: Channel)?
     private var disconnected = false
 
-    func perform(_ command: Command) throws {
-        if command == .finish, channel == nil {
-            if disconnected { throw ControlError.connection }
-            return
+    init(events: ConnectionEvents, connect: @escaping @Sendable (UUID) throws -> Channel = Session.authorizedChannel) {
+        self.events = events
+        self.connect = connect
+    }
+
+    private static func authorizedChannel(_ token: UUID) throws -> Channel {
+        try Channel.listen(token: token, expectedUser: 0) {
+            try Authorization.launchHelper(token: token)
         }
-        try send { try $0.send(command: command) }
     }
 
-    func setEnergyMode(_ change: EnergyModeChange) throws {
-        try send { try $0.send(change.byte) }
+    func perform(_ command: Command) async throws -> PowerCommandResult {
+        if command == .finish, connection == nil {
+            if disconnected { throw ControlError.connection }
+            return .idle
+        }
+        return try await send(.command(command))
     }
 
-    private func send(_ request: (Channel) throws -> Void) throws {
-        if channel == nil {
+    func setEnergyMode(_ change: EnergyModeChange) async throws {
+        _ = try await send(.energy(change))
+    }
+
+    private func send(_ request: PowerRequest) async throws -> PowerCommandResult {
+        if connection == nil {
             let token = UUID()
-            channel = try Channel.listen(token: token, expectedUser: 0) {
-                try Authorization.launchHelper(token: token)
+            let channel = try connect(token)
+            try channel.startClient()
+            try channel.watchDisconnect { [weak self] in
+                Task { await self?.lostConnection(token) }
             }
+            connection = (token, channel)
             disconnected = false
         }
-        guard let channel else { throw ControlError.connection }
+        guard let connection else { throw ControlError.connection }
         do {
-            try request(channel)
-            guard let reply = try channel.receive(wait: 12_000) else { throw ControlError.connection }
-            if reply != 0 { throw ControlError(rawValue: reply) ?? ControlError.connection }
-        } catch {
-            if let reason = error as? ControlError, reason == .connection {
-                channel.finish()
-                self.channel = nil
-                disconnected = true
+            let reply = try connection.channel.exchange(request)
+            if request == .command(.finish) {
+                try reply.verify(.finish)
+                self.connection = nil
+                connection.channel.finish()
             }
+            return reply
+        } catch {
+            if error as? ControlError == .connection { await lostConnection(connection.id) }
             throw error
         }
+    }
+
+    // EOF can race a failed command, normal termination or a replacement session.
+    private func lostConnection(_ id: UUID) async {
+        guard let connection, connection.id == id else { return }
+        self.connection = nil
+        connection.channel.finish()
+        disconnected = true
+        await events.disconnected()
     }
 }

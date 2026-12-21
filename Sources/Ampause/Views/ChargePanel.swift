@@ -5,7 +5,8 @@ struct ChargePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ChargeHeader(readings: model.readings, indicator: model.chargeIndicator, menu: SettingsMenu(model: model))
+            ChargeHeader(
+                readings: model.readings, indicator: model.chargeIndicator, openSettings: { model.openSettings?() })
             Divider().padding(.bottom, 12)
             LoginNotices(loginItem: model.loginItem)
             if let error = model.readings.errorMessage {
@@ -44,7 +45,7 @@ private struct LoginNotices: View {
 
     var body: some View {
         if let error = loginItem.errorMessage {
-            PanelNotice(text: error, dismiss: { loginItem.errorMessage = nil })
+            PanelNotice(text: error, dismiss: loginItem.dismissError)
         }
         if loginItem.requiresApproval {
             ActionRow(

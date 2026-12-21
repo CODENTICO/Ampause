@@ -1,5 +1,29 @@
 # Ampause
 
+## v1.11.0
+
+### Русский
+
+- Настройки теперь открываются в отдельном окне с поиском. Нажмите **⌘,** или щёлкните по шестерёнке на панели.
+- Язык Ampause можно выбрать независимо от языка macOS. В разделе **«Строка меню»** появился предпросмотр значка.
+- В разделе **«Аккумулятор»** при выборе лимита сразу виден порог возобновления зарядки.
+- В строке **«Источник питания»** отображается «Сеть» или «Аккумулятор». После смены источника мощность в ваттах появляется с первым новым замером.
+- Правый клик по значку Ampause открывает меню с установленной версией и быстрыми командами. **«Обновить показания»** (⌘R) запрашивает свежие данные аккумулятора и показывает результат на панели.
+- Справка по режимам работы и история изменений доступны без интернета. Чтобы раскрыть ответ, нажмите в любом месте строки с вопросом.
+- Ampause проверяет наличие обновлений раз в сутки. В разделе **«Основное»** можно отключить автоматическую проверку или запустить её вручную.
+- Следующие обновления можно установить прямо из Ampause. В окне обновления вы увидите список изменений. После подтверждения Ampause загрузит обновление, установит его и перезапустится.
+
+### English
+
+- Settings now open in a separate window with search. Press **⌘,** or click the gear in the panel.
+- Choose the language for Ampause independently of macOS. The **Menu Bar** section now shows a preview of the icon.
+- In **Battery**, you can see when charging will resume as you choose a charge limit.
+- **Power Source** shows Power Adapter or Battery. When the source changes, the panel shows wattage as soon as a new reading arrives.
+- Right-click the Ampause icon to see the installed version and common commands. **Refresh Readings** (⌘R) fetches fresh battery data and shows the result in the panel.
+- Help and version history are available offline. Click anywhere on a question to reveal the answer.
+- Ampause checks for updates daily. In **General**, you can turn off automatic checks or check manually.
+- Install future updates directly from Ampause. The update window shows what’s new before you confirm. Ampause then downloads and installs the update and restarts.
+
 ## v1.9.0
 
 ### Русский

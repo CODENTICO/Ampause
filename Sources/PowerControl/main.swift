@@ -9,6 +9,7 @@ func run() throws {
     else { throw ControlError.invalid }
     let channel = try Channel.connect(token: token, user: uid, pid: pid)
     defer { channel.finish() }
+    try channel.startHelper()
     let controller = Controller(try MacHardware())
     let modes = EnergyModeWriter()
     defer {
@@ -20,31 +21,25 @@ func run() throws {
         }
     }
     while true {
-        let byte = try channel.receive(wait: controller.needsMonitoring ? 15_000 : -1)
-        let command = try byte.flatMap { try channel.command(startingWith: $0) }
+        guard let request = try channel.receiveRequest(wait: controller.needsMonitoring ? 15_000 : -1) else {
+            try autoreleasepool { try controller.monitor() }
+            continue
+        }
+        let reply: Result<PowerCommandResult, ControlError>
         do {
-            try autoreleasepool {
-                if let byte {
-                    if let command {
-                        try controller.apply(command)
-                    } else if let change = EnergyModeChange(byte: byte) {
+            reply = .success(
+                try autoreleasepool {
+                    switch request {
+                    case .command(let command): return try controller.perform(command)
+                    case .energy(let change):
                         try controller.monitor()
                         _ = try Battery.read()
                         try modes.apply(change)
-                    } else {
-                        try controller.monitor()
-                        throw ControlError.invalid
+                        return .idle
                     }
-                    try channel.send(0)
-                } else {
-                    try controller.monitor()
-                }
-            }
-        } catch {
-            if byte == nil { throw error }
-            let reason = error as? ControlError ?? .unavailable
-            try channel.send(reason.rawValue)
-        }
+                })
+        } catch { reply = .failure(error as? ControlError ?? .unavailable) }
+        try channel.send(reply: reply)
     }
 }
 

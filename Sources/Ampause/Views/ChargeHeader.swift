@@ -3,20 +3,30 @@ import SwiftUI
 struct ChargeHeader: View {
     let readings: ReadingsViewModel
     let indicator: ChargeIndicator
-    let menu: SettingsMenu
+    let openSettings: () -> Void
+    @Environment(\.panelPalette) private var palette
 
     var body: some View {
         HStack(spacing: 8) {
             if let level = readings.current?.source.percent {
                 let status = readings.status
                 BatteryGauge(level: level, charging: status.isCharging, indicator: indicator)
-                ChargeStatusLabel(level: level, title: status.title, pending: status == .starting)
+                ChargeStatusLabel(
+                    level: level, title: status.title, pending: status == .starting, feedback: readings.refreshFeedback)
             } else {
                 Label("Ampause", systemImage: "bolt.circle").font(.headline)
                 Spacer()
             }
-            // Align the visible symbol with the values below, accounting for the menu's edge inset.
-            menu.padding(.leading, 4).padding(.trailing, -4)
+            Button(action: openSettings) {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 16)).frame(width: 24, height: 28).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(palette.secondaryText)
+            .padding(.trailing, -4)
+            .help(localized("Settings…"))
+            .accessibilityLabel(localized("Settings…"))
+            .keyboardShortcut(",")
         }
         .frame(height: 54)
     }

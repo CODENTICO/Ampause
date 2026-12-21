@@ -14,9 +14,10 @@ struct ChargeActions: View {
             }.frame(height: 32)
         case .confirm(let draft):
             ConfirmationRow(
-                title: draft == 100 ? localized("Remove Limit") : localized("Set to \(draft)%"),
+                title: ChargePanelState.confirmationLabel(draft),
                 cancel: model.resetDraft, confirm: model.confirmLimit
             )
+            .disabled(state.busy)
         case .restoreLimit:
             ActionRow(title: localized("Restore \(state.limit)% Limit"), icon: "arrow.uturn.backward") {
                 model.apply(.cancelFull)
@@ -33,12 +34,7 @@ struct ChargeActions: View {
                     expanded: model.choosingTime, perform: model.toggleDischargeOptions
                 )
                 if model.choosingTime {
-                    PanelNote(
-                        localized(
-                            "Your Mac may sleep with the lid closed. Adapter power resumes at 20% or when you quit Ampause."
-                        )
-                    )
-                    .padding(.vertical, 6)
+                    PanelNote(state.batteryModeHint).padding(.vertical, 6)
                     ActionRow(title: localized("For One Hour"), icon: "clock") { model.apply(.batteryHour) }
                     ActionRow(title: localized("Until I Switch Back"), icon: "hand.raised") { model.apply(.battery) }
                     ActionRow(title: localized("Cancel"), icon: "xmark", perform: model.resetDraft)

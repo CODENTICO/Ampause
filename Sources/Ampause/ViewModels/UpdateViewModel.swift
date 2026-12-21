@@ -6,7 +6,7 @@ final class UpdateViewModel {
     enum Status: Equatable {
         case idle, checking, current, checkFailed
         case available(AppRelease)
-        case installing, installFailed, invalidUpdate, moveToApplications
+        case installing, restarting, installFailed, invalidUpdate, moveToApplications
     }
 
     private let defaults: UserDefaults
@@ -24,6 +24,12 @@ final class UpdateViewModel {
     @ObservationIgnored var install: ((AppRelease) -> Void)?
     private(set) var lastChecked: Date?
     private(set) var status: Status = .idle
+
+    var isInstalling: Bool { status == .installing || status == .restarting }
+
+    var actionTitle: String {
+        isInstalling ? localized("Show Update Progress…") : localized("Check for Updates…")
+    }
 
     var automatic: Bool {
         didSet {
@@ -61,7 +67,7 @@ final class UpdateViewModel {
 
     private func schedule() {
         timer?.cancel()
-        guard started, automatic, request == nil, status != .installing else { return }
+        guard started, automatic, request == nil, !isInstalling else { return }
         let seconds = max(15, delay(from: Date()))
         timer = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(seconds), tolerance: .seconds(5)) } catch { return }
@@ -70,7 +76,11 @@ final class UpdateViewModel {
     }
 
     func check(manual: Bool = true) {
-        guard status != .installing, manual || automatic else { return }
+        if isInstalling {
+            if manual { present?(true) }
+            return
+        }
+        guard manual || automatic else { return }
         if manual { interactive = true }
         if request != nil {
             if manual { present?(true) }
@@ -112,6 +122,10 @@ final class UpdateViewModel {
         timer?.cancel()
         status = .installing
         install(release)
+    }
+
+    func preparingToRestart() {
+        status = .restarting
     }
 
     func installationFailed(_ error: Error) {

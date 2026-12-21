@@ -121,6 +121,7 @@
 
 /* Updates */
 "Check for Updates…" = "Check for Updates…";
+"Show Update Progress…" = "Show Update Progress…";
 "Check for Updates Automatically" = "Check for Updates Automatically";
 "Ampause Updates" = "Ampause Updates";
 "Checking for updates…" = "Checking for updates…";
@@ -128,6 +129,7 @@
 "Ampause %@ is available" = "Ampause %@ is available";
 "Couldn’t check for updates. Try again later." = "Couldn’t check for updates. Try again later.";
 "Downloading and verifying the update…" = "Downloading and verifying the update…";
+"Preparing to restart Ampause…" = "Preparing to restart Ampause…";
 "Couldn’t verify this update. Nothing was installed." = "Couldn’t verify this update. Nothing was installed.";
 "Couldn’t install the update. Try again later." = "Couldn’t install the update. Try again later.";
 "Couldn’t install the update. Reopen Ampause." = "Couldn’t install the update. Reopen Ampause.";

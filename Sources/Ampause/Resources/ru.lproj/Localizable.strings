@@ -121,6 +121,7 @@
 
 /* Updates */
 "Check for Updates…" = "Проверить обновления…";
+"Show Update Progress…" = "Ход обновления…";
 "Check for Updates Automatically" = "Проверять обновления автоматически";
 "Ampause Updates" = "Обновления Ampause";
 "Checking for updates…" = "Проверяем обновления…";
@@ -128,6 +129,7 @@
 "Ampause %@ is available" = "Доступна новая версия Ampause %@";
 "Couldn’t check for updates. Try again later." = "Не удалось проверить обновления. Повторите попытку позже.";
 "Downloading and verifying the update…" = "Загружаем и проверяем обновление…";
+"Preparing to restart Ampause…" = "Готовимся к перезапуску Ampause…";
 "Couldn’t verify this update. Nothing was installed." = "Не удалось проверить подлинность обновления. Установка отменена.";
 "Couldn’t install the update. Try again later." = "Не удалось установить обновление. Повторите попытку позже.";
 "Couldn’t install the update. Reopen Ampause." = "Обновление не установлено. Откройте Ampause заново.";

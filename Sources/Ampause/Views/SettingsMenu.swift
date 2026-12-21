@@ -20,8 +20,7 @@ struct SettingsMenu: View {
         .keyboardShortcut("r")
         .disabled(model.busy || model.modes.isApplying || model.readings.refreshFeedback == .refreshing)
         Divider()
-        Button(localized("Check for Updates…"), systemImage: "arrow.down.circle") { model.updates.check() }
-            .disabled(model.updates.status == .installing)
+        Button(model.updates.actionTitle, systemImage: "arrow.down.circle") { model.updates.check() }
         Divider()
         Button(localized("Quit Ampause"), systemImage: "power") {
             NSApplication.shared.terminate(nil)

@@ -70,7 +70,7 @@ struct UpdateDialog: View {
                     Button(localized("Install Update"), action: model.confirm)
                         .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 }
-            case .installing, .checking:
+            case .installing, .restarting, .checking:
                 ProgressView().progressViewStyle(.linear)
             default:
                 HStack {
@@ -93,6 +93,7 @@ struct UpdateDialog: View {
         case .available(let release): localized("Ampause \(release.version.number) is available")
         case .checkFailed: localized("Couldn’t check for updates. Try again later.")
         case .installing: localized("Downloading and verifying the update…")
+        case .restarting: localized("Preparing to restart Ampause…")
         case .invalidUpdate: localized("Couldn’t verify this update. Nothing was installed.")
         case .installFailed: localized("Couldn’t install the update. Try again later.")
         case .moveToApplications: localized("Move Ampause to a writable Applications folder to install updates.")

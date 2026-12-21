@@ -104,7 +104,7 @@ Ampause checks GitHub for a new release once a day. In **General → Updates** y
 
 When an update is available, review the changes and choose **Later** or **Install Update**. After confirmation, Ampause downloads and verifies the disk image, ends the current power management session and restarts. Installation requires a writable Applications folder. macOS may ask for permission to open the app or restore your charge limit.
 
-If you use 1.9.0 or earlier, install Ampause 1.11.0 or later manually.
+**If you use 1.11.1 or earlier**, install the [latest version](https://github.com/CODENTICO/Ampause/releases/latest) manually from the DMG. Versions 1.11.0 and 1.11.1 can hang before restarting. Starting with 1.11.2, choose **Show Update Progress…** to reopen the update window if you close it.
 
 </details>
 

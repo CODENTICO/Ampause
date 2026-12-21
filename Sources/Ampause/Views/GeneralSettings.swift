@@ -47,8 +47,7 @@ struct GeneralSettings: View {
                     return localized("Last checked \(date)")
                 }
             ) {
-                Button(localized("Check for Updates…")) { updates.check() }
-                    .disabled(updates.status == .installing)
+                Button(updates.actionTitle) { updates.check() }
             }
         }
     }

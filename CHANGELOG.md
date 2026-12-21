@@ -1,5 +1,21 @@
 # Ampause
 
+## v1.11.2
+
+### Русский
+
+**Если у вас 1.11.0 или 1.11.1**, выберите «Позже» и установите 1.11.2 вручную из DMG на GitHub. Эти версии могут зависнуть перед перезапуском.
+
+- Исправлено зависание Ampause после загрузки обновления. Теперь в окне видно, когда приложение готовится к перезапуску.
+- Если вы закрыли окно, выберите «Ход обновления…» в настройках или в меню Ampause. Загрузка продолжится без повторного запуска.
+
+### English
+
+**If you use 1.11.0 or 1.11.1**, choose Later and install 1.11.2 manually from the DMG on GitHub. These versions can hang before restarting.
+
+- Fixed a hang after downloading an update. The window now shows when Ampause is preparing to restart.
+- If you close the window, choose Show Update Progress in Settings or the Ampause menu to reopen it without restarting the download.
+
 ## v1.11.1
 
 ### Русский

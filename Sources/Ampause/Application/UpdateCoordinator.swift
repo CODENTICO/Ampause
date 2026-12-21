@@ -28,7 +28,7 @@ final class UpdateCoordinator {
         self.requestQuit = requestQuit
     }
 
-    func start(isTerminating: @escaping () -> Bool) {
+    func start(isTerminating: @escaping @MainActor () -> Bool) {
         model.present = { [weak self] interactive in self?.window.present(interactive: interactive) }
         model.install = { [weak self] release in
             self?.stage(release, isTerminating: isTerminating)
@@ -40,7 +40,7 @@ final class UpdateCoordinator {
         }
     }
 
-    private func stage(_ release: AppRelease, isTerminating: @escaping () -> Bool) {
+    private func stage(_ release: AppRelease, isTerminating: @escaping @MainActor () -> Bool) {
         Task {
             do {
                 let update = try await prepare(release)
@@ -49,7 +49,15 @@ final class UpdateCoordinator {
                     return
                 }
                 prepared = update
-                requestQuit()
+                model.preparingToRestart()
+                // terminate() runs a nested AppKit loop until the delegate replies. Leave
+                // the main queue free for the delegate's asynchronous power recovery.
+                RunLoop.main.perform { [weak self] in
+                    MainActor.assumeIsolated {
+                        guard let self, self.prepared != nil, !isTerminating() else { return }
+                        self.requestQuit()
+                    }
+                }
             } catch {
                 model.installationFailed(error)
             }
@@ -57,7 +65,7 @@ final class UpdateCoordinator {
     }
 
     func canQuit() -> Bool {
-        guard model.status == .installing, prepared == nil else { return true }
+        guard model.isInstalling, prepared == nil else { return true }
         model.present?(true)
         return false
     }

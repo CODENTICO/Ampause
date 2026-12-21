@@ -13,7 +13,8 @@ if [[ -L "$app" || -L "$contents" || -L "$contents/Info.plist" ]] ||
     exit 1
 fi
 
-swift build -c release --product PowerControl -Xswiftc -DAMPAUSE_APP -Xlinker -dead_strip
+release_flags=(-Xswiftc -DAMPAUSE_APP -Xswiftc -Osize -Xlinker -dead_strip)
+swift build -c release --product PowerControl "${release_flags[@]}"
 bin="$(swift build -c release --show-bin-path)"
 # Assemble a new bundle from explicit inputs, never from an old app's contents.
 mkdir -p "$out"
@@ -33,17 +34,17 @@ cp -X LICENSE "$contents/Resources/LICENSE.txt"
 cp -X CHANGELOG.md "$contents/Resources/CHANGELOG.md"
 install -m 755 "$bin/PowerControl" "$contents/Helpers/PowerControl"
 
-# Leave SwiftPM's debug maps in the build tree. They include absolute machine paths.
-xcrun strip -S "$contents/Helpers/PowerControl"
+# Strip local symbols and debug maps before signing. Keep the original binaries in the build tree.
+xcrun strip -S -x "$contents/Helpers/PowerControl"
 codesign --force --sign - --options runtime --identifier local.ampause.control "$contents/Helpers/PowerControl"
 # Bind the final signed helper to the running executable, independent of the
 # bundle on disk. A unique input path also invalidates SwiftPM's link cache.
 digest="$work/helper.sha256"
 /usr/bin/shasum -a 256 "$contents/Helpers/PowerControl" | awk '{printf "%s", $1}' > "$digest"
-swift build -c release --product Ampause -Xswiftc -DAMPAUSE_APP -Xlinker -dead_strip \
+swift build -c release --product Ampause "${release_flags[@]}" \
     -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ampause_hash -Xlinker "$digest"
 install -m 755 "$bin/Ampause" "$contents/MacOS/Ampause"
-xcrun strip -S "$contents/MacOS/Ampause"
+xcrun strip -S -x "$contents/MacOS/Ampause"
 codesign --force --sign - --options runtime "$work/Ampause.app"
 codesign --verify --deep --strict "$work/Ampause.app"
 "$contents/MacOS/Ampause" --verify-bundle

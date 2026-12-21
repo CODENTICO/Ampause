@@ -1,5 +1,15 @@
 # Ampause
 
+## v1.11.1
+
+### Русский
+
+- Установочный образ Ampause (DMG) стал почти вдвое меньше по сравнению с версией 1.11.0.
+
+### English
+
+- The Ampause disk image (DMG) is now nearly half the size of the 1.11.0 download.
+
 ## v1.11.0
 
 ### Русский

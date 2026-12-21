@@ -34,7 +34,9 @@ version="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
 (cd dist && shasum -a 256 -c "Ampause-$version-arm64.dmg.sha256")
 ```
 
-The [packaging script](../Scripts/release.sh) creates an arm64 DMG, its SHA-256 checksum and release notes in `dist/`. The DMG is unsigned. The app has no Apple notarization.
+The [packaging script](../Scripts/release.sh) creates an LZMA-compressed arm64 DMG (`ULMO`), its SHA-256 checksum and release notes in `dist/`. The DMG is unsigned. The app has no Apple notarization.
+
+The release build uses Swift's `-Osize` and strips local symbols from the packaged app and helper before signing. Keep the matching `.dSYM` files from the build directory separately for crash reports.
 
 To verify a packaged app and its helper without administrator access, run `./Ampause.app/Contents/MacOS/Ampause --verify-bundle` from the directory containing the app. A successful check exits silently.
 

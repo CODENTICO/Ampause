@@ -21,24 +21,65 @@ package struct Thresholds: Equatable, Sendable {
         self.upper = upper
         self.lower = lower
     }
+
+    package static func limit(_ percent: Int) throws -> Thresholds? {
+        guard PowerPolicy.limitRange.contains(percent) else { throw ControlError.invalid }
+        return percent == 100 ? nil : try Thresholds(upper: percent, lower: percent - 2)
+    }
+
+    // Holding a higher charge must never raise the restart threshold.
+    package func holding(at level: Int?) throws -> Self {
+        guard let level else { return self }
+        guard level > upper, level <= 100 else { throw ControlError.invalid }
+        return try Self(upper: level, lower: lower)
+    }
+}
+
+/// A disabled limit still has two stored register values. Only the active
+/// state requires an ordered pair. Never accept values the bridge cannot restore.
+package struct LimitRegisters: Equatable, Sendable {
+    package let upper: Int
+    package let lower: Int
+    package private(set) var thresholds: Thresholds?
+    package var active: Int { thresholds == nil ? 0 : 2 }
+
+    package init(active: Int, upper: Int, lower: Int) throws {
+        guard active == 0 || active == 2, (0...100).contains(upper), (0...100).contains(lower)
+        else { throw ControlError.unsupported }
+        self.upper = upper
+        self.lower = lower
+        thresholds = active == 2 ? try Thresholds(upper: upper, lower: lower) : nil
+    }
+
+    package init(_ thresholds: Thresholds) {
+        upper = thresholds.upper
+        lower = thresholds.lower
+        self.thresholds = thresholds
+    }
+
+    package var disabled: Self {
+        var result = self
+        result.thresholds = nil
+        return result
+    }
+
 }
 
 package struct PowerSettings: Equatable, Sendable {
-    package let thresholds: Thresholds?
+    package let registers: LimitRegisters
+    package var thresholds: Thresholds? { registers.thresholds }
     package let adapterEnabled: Bool
+    package let firmwareCharge: Int?
     package var limit: Int { thresholds?.upper ?? 100 }
 
     package init(reading device: Hardware) throws {
-        thresholds = try Self.readThresholds(from: device)
+        registers = try Self.readRegisters(from: device)
         adapterEnabled = try Self.readAdapterEnabled(from: device)
+        firmwareCharge = device.firmwareCharge()
     }
 
-    static func readThresholds(from device: Hardware) throws -> Thresholds? {
-        let active = try device.read(.active)
-        let upper = try device.read(.upper)
-        let lower = try device.read(.lower)
-        guard active == 0 || active == 2 else { throw ControlError.unsupported }
-        return active == 2 ? try Thresholds(upper: upper, lower: lower) : nil
+    static func readRegisters(from device: Hardware) throws -> LimitRegisters {
+        try LimitRegisters(active: device.read(.active), upper: device.read(.upper), lower: device.read(.lower))
     }
 
     // Restoring external power must remain possible if a charge limit field fails.

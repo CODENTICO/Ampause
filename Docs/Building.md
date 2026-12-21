@@ -16,11 +16,15 @@ open ./Ampause.app
 
 [build.sh](../build.sh) packages the app with its privileged helper, localizations and icon. It signs the helper and app ad hoc and verifies the bundle. The app can change real power settings after authorization.
 
+Run `./Ampause.app/Contents/MacOS/Ampause --status` for a read-only report. The SMC line shows the current active flag and both stored thresholds. When `bfF0=0`, charging has no active Ampause limit even if `bfD0` and `bfE0` still hold nonzero values.
+
+During a hold, `Limit` shows the saved selection and `bfD0` shows the temporary ceiling. Compare `FirmwareCharge` with that ceiling. The power line gives the sample timestamp, adapter input and signed battery power in milliwatts. A negative battery value indicates discharge.
+
 To test menu bar positioning and resizing, run `AMPAUSE_TEST_WINDOW=1 swift test` in a desktop session. This test briefly displays a panel.
 
 ## Package a DMG
 
-For a new version, increment `CFBundleVersion` and set `CFBundleShortVersionString` in [Info.plist](../Resources/Info.plist) to the new three-part version. Keep one matching `## vX.Y.Z` heading in [CHANGELOG.md](../CHANGELOG.md). The release notes use the Russian section first, followed by English.
+For a new version, increment `CFBundleVersion` and set `CFBundleShortVersionString` in [Info.plist](../Resources/Info.plist) to the new three-part version. Add a matching `## vX.Y.Z` section at the top of [CHANGELOG.md](../CHANGELOG.md) and retain earlier entries in descending version order. Describe changes since the previous release under `### Русский` and then `### English`. The packaging script extracts only the section for the current tag.
 
 ```sh
 ./Scripts/release.sh

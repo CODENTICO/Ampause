@@ -6,7 +6,7 @@ import Testing
 @Test func allowedCommands() {
     for number in UInt8.min...UInt8.max {
         let decoded = Command(byte: number)
-        if (1...5).contains(number) || (10...100).contains(number) {
+        if (1...6).contains(number) || (10...100).contains(number) {
             #expect(decoded?.byte == number)
         } else {
             #expect(decoded == nil)
@@ -28,6 +28,35 @@ import Testing
     try control.apply(.limit(10))
     #expect(hw.values[.lower] == 8)
     #expect(hw.values[.active] == 2)
+}
+
+@Test func disconnectRestoresAdapterAndLimitIndependently() throws {
+    let hw = TestHardware()
+    hw.values[.active] = 0
+    let controller = Controller(hw, waitForAdapter: {})
+    try controller.apply(.limit(80))
+    try controller.apply(.batteryHour)
+    hw.rejectOnce = .adapter
+    #expect(throws: ControlError.refused) { try controller.monitor(exiting: true) }
+    #expect(hw.values[.active] == 0 && hw.values[.adapter] == 1)
+    try controller.monitor(exiting: true)
+    #expect(hw.values[.adapter] == 0)
+    let writes = hw.writes
+    try controller.apply(.finish)
+    #expect(hw.writes == writes)
+}
+
+@Test func failedWriteDoesNotReplaceThePreviousSessionLimit() throws {
+    let hw = TestHardware()
+    hw.values[.lower] = 72
+    let baseline = hw.values
+    let controller = Controller(hw)
+    try controller.apply(.limit(73))
+    hw.rejectOnce = .lower
+    #expect(throws: ControlError.refused) { try controller.apply(.limit(85)) }
+    #expect(hw.values[.upper] == 73)
+    try controller.monitor(exiting: true)
+    #expect(hw.values == baseline)
 }
 
 @Test func failClosed() {
@@ -180,7 +209,7 @@ func adapterRecoveryDoesNotDependOnChargeThresholds(manual: Bool) throws {
     try controller.apply(.fullOnce)
     hw.values[.adapter] = nil
     try controller.monitor(exiting: true)
-    #expect(try PowerSettings.readThresholds(from: hw) == Thresholds(upper: 80, lower: 78))
+    #expect(try PowerSettings.readRegisters(from: hw).thresholds == Thresholds(upper: 80, lower: 78))
     #expect(!controller.needsMonitoring)
     #expect(throws: ControlError.unsupported) { try controller.apply(.limit(65)) }
     #expect(hw.values[.upper] == 80)

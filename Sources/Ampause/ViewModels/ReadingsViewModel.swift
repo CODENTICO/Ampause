@@ -23,7 +23,15 @@ final class ReadingsViewModel {
     var status: ChargeStatus { monitor.status }
     var onAdapter: Bool { current?.onAdapter == true }
     var capacityText: String { health.maximumCapacity.map { "\($0)%" } ?? "—" }
-    var powerSourceTitle: String { onAdapter ? localized("Power Adapter") : localized("Battery") }
+    var powerSourceTitle: String {
+        switch status {
+        case .drainingOnAC(_, let mixed):
+            return mixed ? localized("Adapter + Battery") : localized("Battery (AC attached)")
+        case .discharging: return localized("Battery")
+        case .adapterPower, .charging: return localized("Power Adapter")
+        default: return onAdapter ? localized("Adapter Connected") : localized("Battery")
+        }
+    }
     var runtimeTitle: String { onAdapter ? localized("If Unplugged") : localized("Time Remaining") }
     var runtimeText: String { runtime?.formatted ?? "—" }
     var isCalculatingRuntime: Bool {

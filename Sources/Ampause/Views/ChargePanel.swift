@@ -27,6 +27,9 @@ struct ChargePanel: View {
                 .disabled(model.panel.limitLocked || model.modes.isApplying)
                 if let error = model.actionError {
                     PanelNotice(text: error, dismiss: model.dismissError)
+                    if model.launchFailed {
+                        ActionRow(title: localized("Try Again"), icon: "arrow.clockwise", perform: model.refreshAll)
+                    }
                 }
                 Divider().padding(.bottom, model.panel.controls == .unavailable ? 10 : 6)
                 ChargeActions(model: model).disabled(model.modes.isApplying)

@@ -20,6 +20,16 @@ func diagnose(power: PowerClient = .live()) throws {
     }
     print("Health=\(power.capacity().map(String.init) ?? "unavailable") Runtime=\(runtime)")
     print("Charge=\(source.percent) AC=\(source.onAC) charging=\(source.charging) adapter=\(state.adapterEnabled)")
-    print("Limit=\(state.limit) lower=\(state.thresholds?.lower ?? 0)")
+    let saved = PreferencesViewModel().savedLimit
+    let requested = saved?.applied == state.thresholds ? saved?.target.upper : nil
+    print("Limit=\(requested ?? state.limit) lower=\(state.thresholds?.lower ?? 0)")
+    if let level = state.firmwareCharge { print("FirmwareCharge=\(level)") }
+    if let sample = sample.telemetry {
+        let input = sample.adapterMW.map(String.init) ?? "unavailable"
+        let battery = sample.batteryMW.map(String.init) ?? "unavailable"
+        print("Power adapterMW=\(input) batteryMW=\(battery) updated=\(Int(sample.updated.timeIntervalSince1970))")
+    }
+    let raw = state.registers
+    print("SMC bfF0=\(raw.active) bfD0=\(raw.upper) bfE0=\(raw.lower)")
     print("Status=\(monitor.status.title)")
 }

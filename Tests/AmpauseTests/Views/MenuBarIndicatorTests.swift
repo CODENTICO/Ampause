@@ -101,11 +101,13 @@ private func verifyColor(_ color: NSColor, indicator: ChargeIndicator) {
     switch indicator {
     case .neutral:
         #expect(color.saturationComponent < 0.1)
-    case .charging:
+    case .adapterPower:
         #expect(color.greenComponent > max(color.redComponent, color.blueComponent) + 0.2)
     case .lowBattery:
         #expect(color.redComponent > max(color.greenComponent, color.blueComponent) + 0.2)
-    case .lowPower:
+    case .drainingOnAC:
+        #expect(color.redComponent > color.greenComponent && color.greenComponent > color.blueComponent)
+    case .charging, .lowPower:
         #expect(min(color.redComponent, color.greenComponent) > color.blueComponent + 0.2)
     }
 }

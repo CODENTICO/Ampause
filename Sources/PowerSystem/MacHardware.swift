@@ -11,6 +11,18 @@ package final class MacHardware: Hardware {
     }
     deinit { power_close(connection) }
 
+    // BRSC is read-only here. Firmware compares its thresholds with this
+    // percentage, which can differ from the percentage shown by macOS.
+    package func firmwareCharge() -> Int? {
+        var length: UInt32 = 0
+        var format: UInt32 = 0
+        var value: UInt32 = 0
+        guard power_read(connection, 0x4252_5343, &length, &format, &value) == 0,
+            length == 1, format == 0x7569_3820, value <= 100
+        else { return nil }
+        return Int(value)
+    }
+
     private func resolve(_ field: Register) throws -> SMCField {
         switch field {
         case .active: return .active

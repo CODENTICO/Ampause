@@ -6,7 +6,7 @@ import ServiceManagement
 final class LoginItemViewModel {
     private let service: any LoginItemService
     private let defaults: UserDefaults
-    private static let defaultHandledKey = "launchAtLoginDefaultHandled"
+    static let defaultHandledKey = "launchAtLoginDefaultHandled"
     private(set) var status: SMAppService.Status = .notRegistered
     var errorMessage: String?
 

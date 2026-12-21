@@ -3,33 +3,38 @@ struct PowerWriter {
     let device: Hardware
     let waitForAdapter: () -> Void
 
-    private func program(_ target: Thresholds?) throws {
+    private func program(_ target: LimitRegisters) throws {
         // Firmware expects the limit to be inactive while updating both bounds.
         try device.write(0, to: .active)
-        if let target {
+        guard try device.read(.active) == 0 else { throw ControlError.verification }
+        if try device.read(.upper) != target.upper {
             try device.write(target.upper, to: .upper)
+        }
+        if try device.read(.lower) != target.lower {
             try device.write(target.lower, to: .lower)
+        }
+        if target.active == 2 {
+            // Never enable a partial pair if firmware silently ignored a write.
+            guard try PowerSettings.readRegisters(from: device) == target.disabled else {
+                throw ControlError.verification
+            }
             try device.write(2, to: .active)
         }
-        guard try PowerSettings.readThresholds(from: device) == target else { throw ControlError.verification }
+        guard try PowerSettings.readRegisters(from: device) == target else { throw ControlError.verification }
     }
 
-    func setLimit(_ target: Thresholds?) throws {
-        let before = try PowerSettings(reading: device).thresholds
-        try updateLimit(from: before, to: target)
+    func restoreLimit(_ original: LimitRegisters, replacing expected: LimitRegisters) throws {
+        guard try PowerSettings.readRegisters(from: device) == expected else { return }
+        try updateLimit(from: expected, to: original)
     }
 
-    func restoreLimitIfInactive(_ original: Thresholds) throws {
-        guard try PowerSettings.readThresholds(from: device) == nil else { return }
-        try updateLimit(from: nil, to: original)
-    }
-
-    private func updateLimit(from before: Thresholds?, to target: Thresholds?) throws {
+    func updateLimit(from before: LimitRegisters, to target: LimitRegisters) throws {
         guard before != target else { return }
+        guard try PowerSettings.readRegisters(from: device) == before else { throw ControlError.limitChanged }
         do {
             try program(target)
         } catch {
-            let unchanged = try? PowerSettings.readThresholds(from: device) == before
+            let unchanged = try? PowerSettings.readRegisters(from: device) == before
             if unchanged != true {
                 do { try program(before) } catch { throw ControlError.rollback }
             }

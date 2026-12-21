@@ -45,6 +45,33 @@ package final class Channel {
         guard write(descriptor, &value, 1) == 1 else { throw ControlError.connection }
     }
 
+    package func send(command: Command) throws {
+        guard let byte = command.byte else { throw ControlError.invalid }
+        if case .limit(let percent, let context) = command {
+            guard let context else { throw ControlError.invalid }
+            _ = try context.target(for: percent)
+            try send(byte)
+            for value in context.bytes { try send(value) }
+        } else {
+            try send(byte)
+        }
+    }
+
+    /// A truncated or invalid payload terminates the session. Never interpret
+    /// the remaining bytes as a separate power request.
+    package func command(startingWith byte: UInt8) throws -> Command? {
+        guard let command = Command(byte: byte) else { return nil }
+        guard case .limit(let percent, _) = command else { return command }
+        var bytes = [UInt8]()
+        for _ in 0..<LimitContext.byteCount {
+            guard let value = try receive(wait: 1_000) else { throw ControlError.connection }
+            bytes.append(value)
+        }
+        let context = try LimitContext(bytes: bytes)
+        _ = try context.target(for: percent)
+        return .limit(percent, context: context)
+    }
+
     package func receive(wait: Int32) throws -> UInt8? {
         guard descriptor >= 0 else { throw ControlError.connection }
         var reader = pollfd(fd: descriptor, events: Int16(POLLIN), revents: 0)

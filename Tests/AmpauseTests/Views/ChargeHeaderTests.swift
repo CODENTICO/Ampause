@@ -38,5 +38,9 @@ import Testing
     power = 140_000
     check(.charging(milliwatts: power))
     hw.level = 100
+    hw.charging = false
+    power = nil
     check(.full)
+    power = -141_000
+    check(.drainingOnAC(milliwatts: 141_000, mixed: false))
 }

@@ -11,7 +11,7 @@ struct SettingsMenu: View {
 
     init(model: ChargeViewModel) {
         items = SettingsMenuItems(
-            preferences: model.preferences, loginItem: model.loginItem, refresh: model.refreshAll)
+            model: model, preferences: model.preferences, loginItem: model.loginItem, refresh: model.refreshAll)
     }
 
     func makeMenu() -> NSMenu {
@@ -31,6 +31,7 @@ struct SettingsMenu: View {
 }
 
 private struct SettingsMenuItems: View {
+    let model: ChargeViewModel
     @Bindable var preferences: PreferencesViewModel
     @Bindable var loginItem: LoginItemViewModel
     let refresh: () -> Void
@@ -51,6 +52,17 @@ private struct SettingsMenuItems: View {
             refresh()
         }.keyboardShortcut("r")
         Divider()
+        Toggle(
+            localized("Discharge to Charge Limit"),
+            isOn: Binding(get: { preferences.dischargeToLimit }, set: { model.setDischargeToLimit($0) })
+        )
+        .disabled(model.busy || model.modes.isApplying || model.paused != nil || model.readings.current == nil)
+        Toggle(
+            localized("Keep Charge Limit on Quit"),
+            isOn: Binding(
+                get: { preferences.keepLimitOnQuit }, set: { model.setKeepLimitOnQuit($0) })
+        )
+        .disabled(model.busy || model.modes.isApplying || model.readings.current == nil)
         Toggle(localized("Launch at Login"), isOn: $loginItem.enabled)
         Button(localized("Quit Ampause"), systemImage: "power") {
             NSApplication.shared.terminate(nil)

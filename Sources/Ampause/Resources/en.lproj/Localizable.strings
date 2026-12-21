@@ -20,6 +20,12 @@
 "Low Battery" = "Low Battery";
 "Show Time Remaining" = "Show Time Remaining";
 "Launch at Login" = "Launch at Login";
+"Keep Charge Limit on Quit" = "Keep Charge Limit on Quit";
+"The charge limit changed outside Ampause. Check the current limit." = "The charge limit changed outside Ampause. Check the current limit.";
+"Couldn’t confirm the power settings before quitting." = "Couldn’t confirm the power settings before quitting.";
+"Check the power source and charge limit. You can refresh and try again." = "Check the power source and charge limit. You can refresh and try again.";
+"Stay in Ampause" = "Stay in Ampause";
+"Quit Anyway" = "Quit Anyway";
 "Appearance" = "Appearance";
 "Refresh" = "Refresh";
 "Quit Ampause" = "Quit Ampause";
@@ -47,6 +53,13 @@
 "Close" = "Close";
 
 /* ChargeStatus */
+"Discharge to Charge Limit" = "Discharge to Charge Limit";
+"On AC Power" = "On AC Power";
+"AC Drain · %@ W" = "AC Drain · %@ W";
+"Discharging with Adapter Connected" = "Discharging with Adapter Connected";
+"Adapter + Battery" = "Adapter + Battery";
+"Battery (AC attached)" = "Battery (AC attached)";
+"Adapter Connected" = "Adapter Connected";
 "Discharging" = "Discharging";
 "Fully Charged" = "Fully Charged";
 "Charge Limit Reached" = "Charge Limit Reached";

@@ -20,6 +20,12 @@
 "Low Battery" = "Низкий заряд";
 "Show Time Remaining" = "Показывать прогноз времени работы";
 "Launch at Login" = "Запускать при входе в систему";
+"Keep Charge Limit on Quit" = "Сохранять лимит заряда после выхода";
+"The charge limit changed outside Ampause. Check the current limit." = "Лимит изменён вне Ampause. Проверьте текущее значение.";
+"Couldn’t confirm the power settings before quitting." = "Не удалось подтвердить настройки питания перед выходом.";
+"Check the power source and charge limit. You can refresh and try again." = "Проверьте источник питания и лимит заряда. Обновите показания и повторите попытку.";
+"Stay in Ampause" = "Остаться в Ampause";
+"Quit Anyway" = "Всё равно выйти";
 "Appearance" = "Тема";
 "Refresh" = "Обновить";
 "Quit Ampause" = "Завершить Ampause";
@@ -47,6 +53,13 @@
 "Close" = "Закрыть";
 
 /* ChargeStatus */
+"Discharge to Charge Limit" = "Разряжать до лимита";
+"On AC Power" = "Питание от сети";
+"AC Drain · %@ W" = "Разряд · %@ Вт";
+"Discharging with Adapter Connected" = "Разряд при подключённой сети";
+"Adapter + Battery" = "Сеть + аккумулятор";
+"Battery (AC attached)" = "АКБ (сеть подключена)";
+"Adapter Connected" = "Адаптер подключён";
 "Discharging" = "Разряжается";
 "Fully Charged" = "Полный заряд";
 "Charge Limit Reached" = "Лимит достигнут";

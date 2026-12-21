@@ -7,6 +7,8 @@ final class TestHardware: Hardware {
     var writes: [Register] = []
     var rejectOnce: Register?
     var ignoreOnce: Register?
+    var rawLevel: Int?
+    func firmwareCharge() -> Int? { rawLevel }
     var level = 80
     var online = true
     var sourceFollowsAdapter = true

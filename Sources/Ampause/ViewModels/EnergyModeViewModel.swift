@@ -10,6 +10,7 @@ final class EnergyModeViewModel {
     private var changingCharge = false
     @ObservationIgnored var onSelectionChange: (() -> Void)?
     private(set) var isApplying = false
+    private var changeTask: Task<Void, Never>?
     private(set) var errorMessage: String?
 
     init(client: EnergyModeClient) { self.client = client }
@@ -40,6 +41,10 @@ final class EnergyModeViewModel {
 
     func dismissError() { errorMessage = nil }
 
+    func waitForChange() async {
+        await changeTask?.value
+    }
+
     func select(_ choice: EnergyModeChoice) {
         // Keep the original target even if the user unplugs during authorization.
         let change = choice.change
@@ -48,8 +53,9 @@ final class EnergyModeViewModel {
         else { return }
         dismissError()
         isApplying = true
-        Task {
+        changeTask = Task {
             defer {
+                changeTask = nil
                 isApplying = false
                 onSelectionChange?()
             }

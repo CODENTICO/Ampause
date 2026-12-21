@@ -60,6 +60,11 @@ func sliderShowsChargingUntilPowerArrives(_ target: Int) async throws {
     model.choose(hw.level)
     model.confirmLimit()
     try await waitForCommand(model)
+    // A real positive reading takes precedence until the charger actually stops.
+    #expect(model.readings.status == .charging(milliwatts: 45_000))
+    charging = false
+    milliwatts = 0
+    model.refresh()
     #expect(model.readings.status == .limitReached)
 }
 

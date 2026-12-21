@@ -6,32 +6,38 @@ import PowerSystem
 // session. It exits on EOF, including when the UI is force-quit.
 actor Session {
     private var channel: Channel?
+    private var disconnected = false
 
     func perform(_ command: Command) throws {
-        guard let byte = command.byte else { throw ControlError.invalid }
-        try send(byte)
+        if command == .finish, channel == nil {
+            if disconnected { throw ControlError.connection }
+            return
+        }
+        try send { try $0.send(command: command) }
     }
 
     func setEnergyMode(_ change: EnergyModeChange) throws {
-        try send(change.byte)
+        try send { try $0.send(change.byte) }
     }
 
-    private func send(_ byte: UInt8) throws {
+    private func send(_ request: (Channel) throws -> Void) throws {
         if channel == nil {
             let token = UUID()
             channel = try Channel.listen(token: token, expectedUser: 0) {
                 try Authorization.launchHelper(token: token)
             }
+            disconnected = false
         }
         guard let channel else { throw ControlError.connection }
         do {
-            try channel.send(byte)
+            try request(channel)
             guard let reply = try channel.receive(wait: 12_000) else { throw ControlError.connection }
             if reply != 0 { throw ControlError(rawValue: reply) ?? ControlError.connection }
         } catch {
             if let reason = error as? ControlError, reason == .connection {
                 channel.finish()
                 self.channel = nil
+                disconnected = true
             }
             throw error
         }

@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) lazy var settingsMenu = SettingsMenu(model: model).makeMenu()
     private let events = PowerEvents()
     private var menuBarButton: MenuBarButton?
+    private var terminating = false
 
     init(model: ChargeViewModel = ChargeViewModel(), family: MacFamily = .current) {
         self.model = model
@@ -61,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onRefresh = updateButton
         model.modes.onSelectionChange = updateButton
         preferences.onMenuBarChange = updateButton
+        model.beginLimitManagement()
         updateButton()
         if atLogin {
             powerChanged()
@@ -68,6 +70,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             show()
         }
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard family != .desktop else { return .terminateNow }
+        guard !terminating else { return .terminateLater }
+        terminating = true
+        Task {
+            do {
+                try await model.prepareToQuit()
+                sender.reply(toApplicationShouldTerminate: true)
+            } catch {
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = localized("Couldn’t confirm the power settings before quitting.")
+                alert.informativeText = localized(
+                    "Check the power source and charge limit. You can refresh and try again.")
+                alert.addButton(withTitle: localized("Stay in Ampause"))
+                alert.addButton(withTitle: localized("Quit Anyway"))
+                let quit = alert.runModal() == .alertSecondButtonReturn
+                terminating = quit
+                sender.reply(toApplicationShouldTerminate: quit)
+                if !quit { show() }
+            }
+        }
+        return .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) {

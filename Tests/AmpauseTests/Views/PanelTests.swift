@@ -20,7 +20,7 @@ private func snapshotPNG(_ bitmap: NSBitmapImageRep) throws -> Data {
     let cases = [
         "default", "forecast", "estimating", "charging", "switch", "cell", "draft", "full", "unplugged",
         "starting", "slider-starting", "once", "restored", "error", "missing", "low", "half", "discharged", "high",
-        "no-modes", "full-limited", "mono-charging", "mono-saving", "mono-low",
+        "no-modes", "full-limited", "mono-charging", "mono-saving", "mono-low", "hold", "ac-drain", "mixed",
     ]
     for name in cases {
         for dark in [false, true] {
@@ -31,6 +31,7 @@ private func snapshotPNG(_ bitmap: NSBitmapImageRep) throws -> Data {
                     "starting": 82, "once": 82, "restored": 83, "half": 50, "discharged": 9, "mono-charging": 73,
                     "forecast": 83,
                     "mono-low": 15, "mono-saving": 62,
+                    "hold": 94, "ac-drain": 95, "mixed": 95,
                 ][name] ?? 80
             hw.values[.adapter] = name == "cell" ? 1 : 0
             hw.values[.active] = ["full", "charging"].contains(name) ? 0 : 2
@@ -53,12 +54,23 @@ private func snapshotPNG(_ bitmap: NSBitmapImageRep) throws -> Data {
             }
             client.timeRemaining = { name == "estimating" ? -1 : 265 * 60 }
             client.telemetry = {
-                PowerReading(updated: Date(), load: nil, chargingMW: name.hasSuffix("starting") ? nil : 44_954)
+                if name == "hold" { return PowerReading(updated: Date(), load: nil, batteryMW: 0, adapterMW: 11_910) }
+                if name == "ac-drain" || name == "mixed" {
+                    return PowerReading(
+                        updated: Date(), load: nil, batteryMW: -11_540, adapterMW: name == "mixed" ? 14_220 : 170)
+                }
+                return PowerReading(updated: Date(), load: nil, chargingMW: name.hasSuffix("starting") ? nil : 44_954)
             }
             let model = ChargeViewModel(preferences: PreferencesViewModel(defaults: store), power: client)
             model.preferences.colorIndicator = !name.hasPrefix("mono-")
             model.preferences.showRuntime = ["forecast", "cell", "high", "estimating"].contains(name)
             model.refreshAll()
+            if name == "hold" {
+                model.apply(.limit(80))
+                try await waitForCommand(model)
+                #expect(model.readings.status == .adapterPower)
+                #expect(model.panel.limit == 80)
+            }
             if name == "switch" { model.toggleDischargeOptions() }
             if name == "draft" { model.choose(77) }
             if name == "once" || name == "starting" {

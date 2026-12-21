@@ -16,16 +16,30 @@ BUILD_INFO = re.compile(
 )
 
 
+def check_changelog(notes, version):
+    releases = re.split(r"^## (.*)$", notes, flags=re.M)
+    if len(releases) < 3 or releases[1] != f"v{version}":
+        raise SystemExit(f"CHANGELOG.md must start with the v{version} release")
+    previous = None
+    for tag, body in zip(releases[1::2], releases[2::2]):
+        if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+            raise SystemExit(f"Invalid release heading in CHANGELOG.md: {tag}")
+        number = tuple(map(int, tag[1:].split(".")))
+        if previous is not None and number >= previous:
+            raise SystemExit(f"List releases once, newest first in CHANGELOG.md: {tag}")
+        previous = number
+        sections = re.split(r"^### (.*)$", body, flags=re.M)
+        if sections[1::2] != ["Русский", "English"] or not all(s.strip() for s in sections[2::2]):
+            raise SystemExit(f"{tag} needs release notes in Russian first, followed by English")
+
+
 def check_version():
     info = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
     version = info["CFBundleShortVersionString"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", version) or not info["CFBundleVersion"].isdigit():
         raise SystemExit("Invalid version or build number in Info.plist")
     notes = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    if re.findall(r"^## (.+)$", notes, re.M) != [f"v{version}"]:
-        raise SystemExit(f"CHANGELOG.md must contain only the v{version} release")
-    if re.findall(r"^### (.+)$", notes, re.M) != ["Русский", "English"]:
-        raise SystemExit("Release notes must include Russian first, followed by English")
+    check_changelog(notes, version)
     return version
 
 

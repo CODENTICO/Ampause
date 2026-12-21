@@ -1,5 +1,31 @@
 # Ampause
 
+## v1.9.0
+
+### Русский
+
+Изменения по сравнению с 1.7.7
+
+- Если заряд уже выше лимита, Ampause по умолчанию удерживает текущий уровень. Чтобы разрешить разряд до выбранного процента при подключённом адаптере, включите **«Разряжать до лимита»**.
+- Панель теперь показывает, когда Mac получает питание одновременно от сети и аккумулятора. При разряде с подключённым адаптером видна мощность разряда в ваттах.
+- Изменились цвета индикатора. Зелёный означает питание от сети, жёлтый с молнией — зарядку, оранжевый — разряд при подключённом адаптере.
+- По умолчанию при выходе Ampause восстанавливает исходное состояние лимита и оба порога зарядки. При следующем запуске программа снова применяет выбранный процент. macOS может запросить права администратора.
+- Чтобы оставить лимит активным, включите **«Сохранять лимит заряда после выхода»**. Выбор **«Без лимита»** удаляет сохранённый процент.
+- При обновлении с 1.7.7 Ampause распознаёт активный лимит 80% с порогом возобновления зарядки 78%. Если исходные пороги неизвестны, при снятии лимита их значения остаются без изменений.
+- При выходе Ampause сохраняет настройки лимита, заданные другой программой. Если восстановить исходные параметры не удалось, можно повторить попытку.
+
+### English
+
+Changes since 1.7.7
+
+- If the battery is already above your limit, Ampause now holds its current charge by default. Turn on **Discharge to Charge Limit** to let the battery discharge to your chosen percentage while plugged in.
+- The panel now shows when your Mac draws power from both the adapter and the battery. It also shows battery drain in watts while plugged in.
+- The indicator colors have changed. Green means adapter power, yellow with a bolt means charging, and orange means battery drain while plugged in.
+- By default, quitting Ampause restores the original limit state and both charge thresholds. Ampause reapplies your chosen percentage at the next launch. macOS may ask for administrator authorization.
+- Enable **Keep Charge Limit on Quit** to leave the limit active. Choosing **No Limit** clears the saved percentage.
+- When upgrading from 1.7.7, Ampause recognizes an active 80% limit with a 78% restart threshold. If the original thresholds are unknown, Ampause leaves the stored values unchanged when disabling the limit.
+- Ampause preserves limit changes made by other apps. If restoration fails, you can retry before quitting.
+
 ## v1.7.7
 
 ### Русский

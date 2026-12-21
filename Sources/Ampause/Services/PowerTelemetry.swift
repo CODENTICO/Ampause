@@ -5,15 +5,15 @@ import PowerKit
 extension PowerReading {
     // BatteryPower is signed. While discharging the registry can expose a
     // negative value as an unsigned 64-bit number. Never use adapter wattage.
-    static func chargingPower(batteryMW: Int64?, voltageMV: Int64?, currentMA: Int64?) -> Int? {
+    static func batteryPower(batteryMW: Int64?, voltageMV: Int64?, currentMA: Int64?) -> Int? {
         if let batteryMW {
-            return (1...300_000).contains(batteryMW) ? Int(batteryMW) : nil
+            return (-300_000...300_000).contains(batteryMW) ? Int(batteryMW) : nil
         }
         guard let voltageMV, (3_000...25_000).contains(voltageMV),
-            let currentMA, (1...30_000).contains(currentMA)
+            let currentMA, (-30_000...30_000).contains(currentMA)
         else { return nil }
         let power = voltageMV * currentMA / 1_000
-        return (1...300_000).contains(power) ? Int(power) : nil
+        return (-300_000...300_000).contains(power) ? Int(power) : nil
     }
 
     static func read() -> Self? {
@@ -39,9 +39,10 @@ extension PowerReading {
         }
         let battery = telemetry?["BatteryPower"] as? NSNumber
         let current = battery == nil ? property("InstantAmperage") as? NSNumber : nil
-        let power = chargingPower(
+        let input = telemetry?["SystemPowerIn"] as? NSNumber
+        let power = batteryPower(
             batteryMW: battery?.int64Value, voltageMV: voltage?.int64Value,
             currentMA: current?.int64Value)
-        return Self(updated: updated, load: load, chargingMW: power)
+        return Self(updated: updated, load: load, batteryMW: power, adapterMW: input?.intValue)
     }
 }

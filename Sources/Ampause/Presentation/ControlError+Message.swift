@@ -25,6 +25,7 @@ extension ControlError {
         case .inactive: localized("Connect the adapter and check the power source.")
         case .low: localized("The battery must be above 20% to turn off the adapter.")
         case .invalid: localized("This command is unavailable in the current mode.")
+        case .limitChanged: localized("The charge limit changed outside Ampause. Check the current limit.")
         case .connection: localized("Lost connection to the helper. Check the power source and try again.")
         case .cancelled: localized("Authorization was canceled. No settings were changed.")
         }

@@ -12,21 +12,20 @@ func run() throws {
     let controller = Controller(try MacHardware())
     let modes = EnergyModeWriter()
     defer {
-        if controller.needsMonitoring {
-            for _ in 0..<3 {
-                do {
-                    try controller.monitor(exiting: true)
-                    break
-                } catch { usleep(150_000) }
-            }
+        for _ in 0..<3 {
+            do {
+                try controller.monitor(exiting: true)
+                break
+            } catch { usleep(150_000) }
         }
     }
     while true {
         let byte = try channel.receive(wait: controller.needsMonitoring ? 15_000 : -1)
+        let command = try byte.flatMap { try channel.command(startingWith: $0) }
         do {
             try autoreleasepool {
                 if let byte {
-                    if let command = Command(byte: byte) {
+                    if let command {
                         try controller.apply(command)
                     } else if let change = EnergyModeChange(byte: byte) {
                         try controller.monitor()

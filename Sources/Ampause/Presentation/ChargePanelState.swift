@@ -8,8 +8,9 @@ struct ChargePanelState {
     let paused: Thresholds?
     let resumeAt: Date?
     let draft: Int?
+    let requestedLimit: Int?
 
-    var limit: Int { paused?.upper ?? sample?.settings.limit ?? 100 }
+    var limit: Int { requestedLimit ?? paused?.upper ?? sample?.settings.limit ?? 100 }
     var selected: Int { draft ?? limit }
     var limitLocked: Bool { busy || paused != nil }
 
@@ -44,8 +45,8 @@ struct ChargePanelState {
     }
 
     var limitHint: String? {
-        if let paused {
-            return localized("The \(paused.upper)% limit returns after a full charge.")
+        if paused != nil {
+            return localized("The \(limit)% limit returns after a full charge.")
         }
         if let draft {
             return draft == 100 ? localized("Charge to 100% without a limit") : nil

@@ -5,6 +5,19 @@ import Testing
 @testable import Ampause
 @testable import PowerKit
 
+@Test func headerOnlyShowsMeasuredChargingPower() {
+    let hidden: [ChargeStatus] = [
+        .discharging, .adapterPower, .limitReached, .idle, .starting, .full, .charging(milliwatts: nil),
+        .drainingOnAC(milliwatts: 5_000),
+    ]
+    for status in hidden {
+        #expect(status.headerTitle == nil)
+    }
+    #expect(
+        ChargeStatus.charging(milliwatts: 25_000).headerTitle == expectedText("Charging · 25 W", "Заряжается · 25 Вт"))
+    #expect(ChargeStatus.charging(milliwatts: 800).headerTitle == expectedText("Charging · <1 W", "Заряжается · <1 Вт"))
+}
+
 @MainActor @Test func compactHeaderFitsWithoutTruncation() throws {
     _ = NSApplication.shared
     let hw = TestHardware()

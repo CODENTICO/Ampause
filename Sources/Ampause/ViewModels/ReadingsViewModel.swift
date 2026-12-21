@@ -24,7 +24,16 @@ final class ReadingsViewModel {
     var status: ChargeStatus { monitor.status }
     var onAdapter: Bool { current?.onAdapter == true }
     var capacityText: String { health.maximumCapacity.map { "\($0)%" } ?? "—" }
-    var powerSourceTitle: String { onAdapter ? localized("Power Adapter") : localized("Battery") }
+    var powerSourceTitle: String { onAdapter ? status.adapterTitle : localized("Battery") }
+    var capacityRowValue: String {
+        switch refreshFeedback {
+        case .refreshing: localized("Refreshing…")
+        case .updated: localized("Updated") + " · " + capacityText
+        case .capacityUnavailable: localized("Unavailable")
+        case nil: capacityText
+        }
+    }
+
     var runtimeTitle: String { onAdapter ? localized("If Unplugged") : localized("Time Remaining") }
     var runtimeText: String { runtime?.formatted ?? "—" }
     var isCalculatingRuntime: Bool {

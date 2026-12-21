@@ -520,13 +520,16 @@ func holdHigherChargeWithoutChangingTheSelectedCap(raw: Int) async throws {
     var input = 170
     client.inputs.telemetry = { PowerReading(updated: Date(), load: nil, batteryMW: battery, adapterMW: input) }
     let model = f.launch(client: client)
-    #expect(model.readings.powerSourceTitle == localized("Power Adapter"))
+    #expect(model.readings.powerSourceTitle == expectedText("AC · 9 W drain", "Сеть · разряд 9 Вт"))
     #expect(model.chargeIndicator == .drainingOnAC)
     #expect(model.panel.canDischarge)
     input = 17_000
     model.refresh()
-    #expect(model.readings.powerSourceTitle == localized("Power Adapter"))
+    #expect(model.readings.powerSourceTitle == expectedText("AC · 9 W drain", "Сеть · разряд 9 Вт"))
     #expect(model.readings.status == .drainingOnAC(milliwatts: 8_700))
+    battery = -500
+    model.refresh()
+    #expect(model.readings.powerSourceTitle == expectedText("AC · <1 W drain", "Сеть · разряд <1 Вт"))
     battery = 0
     model.refresh()
     #expect(model.readings.powerSourceTitle == localized("Power Adapter"))

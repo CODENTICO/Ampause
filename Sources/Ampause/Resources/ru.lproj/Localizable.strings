@@ -30,7 +30,7 @@
 "Refresh Readings" = "Обновить показания";
 "Refreshing…" = "Обновление…";
 "Updated" = "Обновлено";
-"Capacity unavailable" = "Ёмкость недоступна";
+"Unavailable" = "Недоступна";
 "Quit Ampause" = "Завершить Ampause";
 "App Menu" = "Меню приложения";
 "Charge Limit" = "Лимит заряда";
@@ -59,6 +59,7 @@
 "Discharge to Charge Limit" = "Разряжать до лимита";
 "On AC Power" = "Питание от сети";
 "AC Drain · %@ W" = "Разряд · %@ Вт";
+"AC · %@ W drain" = "Сеть · разряд %@ Вт";
 "Discharging with Adapter Connected" = "Разряд при подключённой сети";
 "Discharging" = "Разряжается";
 "Fully Charged" = "Полный заряд";

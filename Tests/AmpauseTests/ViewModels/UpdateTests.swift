@@ -126,8 +126,10 @@ import Testing
     hw.level = 92
     model.refreshFromMenu()
     #expect(model.readings.refreshFeedback == .refreshing)
+    #expect(model.readings.capacityRowValue == localized("Refreshing…"))
     try await wait(model.readings)
     #expect(model.readings.refreshFeedback == .updated)
+    #expect(model.readings.capacityRowValue == expectedText("Updated · 91%", "Обновлено · 91%"))
     #expect(model.readings.current?.source.percent == 92 && model.readings.health.maximumCapacity == 91)
     hw.batteryError = .batteryMissing
     model.refreshFromMenu()
@@ -138,8 +140,10 @@ import Testing
     missing.refreshFromMenu()
     try await wait(missing.readings)
     #expect(missing.readings.refreshFeedback == .capacityUnavailable)
+    #expect(missing.readings.capacityRowValue == expectedText("Unavailable", "Недоступна"))
     missing.readings.clearRefreshFeedback()
     #expect(missing.readings.refreshFeedback == nil)
+    #expect(missing.readings.capacityRowValue == "—")
     #expect(hw.writes.isEmpty)
 }
 

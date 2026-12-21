@@ -12,7 +12,8 @@ struct ChargeHeader: View {
                 let status = readings.status
                 BatteryGauge(level: level, charging: status.isCharging, indicator: indicator)
                 ChargeStatusLabel(
-                    level: level, title: status.title, pending: status == .starting, feedback: readings.refreshFeedback)
+                    level: level, title: status.headerTitle, statusDescription: status.title,
+                    pending: status == .starting)
             } else {
                 Label("Ampause", systemImage: "bolt.circle").font(.headline)
                 Spacer()

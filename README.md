@@ -69,7 +69,9 @@ Ampause requires a **MacBook with Apple silicon and macOS 15 or later**. Quit ot
 - **Orange** means the battery is discharging while the adapter is connected.
 - **Red** warns of 20% charge or less.
 
-**Maximum Capacity** compares the battery’s current capacity with its capacity when new, as reported by macOS. After a power source change, wattage appears as soon as a fresh reading is available.
+The charging rate appears next to the settings gear as soon as a fresh reading is available. If the battery drains while the adapter is connected, the **Power Source** row shows the drain rate.
+
+**Maximum Capacity** compares the battery’s current capacity with its capacity when new, as reported by macOS. This row also briefly shows the result of **Refresh Readings**.
 
 Enable **Show Time Remaining** to see how long your battery may last. The first estimate can take about a minute and changes with your workload.
 

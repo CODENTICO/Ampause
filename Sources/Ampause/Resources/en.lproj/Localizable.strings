@@ -30,7 +30,7 @@
 "Refresh Readings" = "Refresh Readings";
 "Refreshing…" = "Refreshing…";
 "Updated" = "Updated";
-"Capacity unavailable" = "Capacity unavailable";
+"Unavailable" = "Unavailable";
 "Quit Ampause" = "Quit Ampause";
 "App Menu" = "App Menu";
 "Charge Limit" = "Charge Limit";
@@ -59,6 +59,7 @@
 "Discharge to Charge Limit" = "Discharge to Charge Limit";
 "On AC Power" = "On AC Power";
 "AC Drain · %@ W" = "AC Drain · %@ W";
+"AC · %@ W drain" = "AC · %@ W drain";
 "Discharging with Adapter Connected" = "Discharging with Adapter Connected";
 "Discharging" = "Discharging";
 "Fully Charged" = "Fully Charged";

@@ -8,7 +8,7 @@ struct ChargeDetails: View {
     var body: some View {
         VStack(spacing: 8) {
             DetailRow(name: localized("Power Source"), value: readings.powerSourceTitle)
-            DetailRow(name: localized("Maximum Capacity"), value: readings.capacityText)
+            DetailRow(name: localized("Maximum Capacity"), value: readings.capacityRowValue)
                 .help(localized("Battery capacity compared with when it was new, as reported by macOS."))
             if showRuntime {
                 DetailRow(

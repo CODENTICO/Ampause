@@ -1,5 +1,23 @@
 # Ampause
 
+## v1.11.3
+
+### Русский
+
+- Рядом с шестерёнкой теперь видна только мощность зарядки, например «Заряжается · 25 Вт». Надпись появляется после первого замера.
+- Если аккумулятор разряжается при подключённом адаптере, строка «Источник питания» показывает мощность разряда, например «Сеть · разряд 5 Вт».
+- Результат команды «Обновить показания» ненадолго появляется в строке «Максимальная ёмкость».
+
+**Если у вас 1.11.0 или 1.11.1**, выберите «Позже» и установите 1.11.3 вручную из DMG на GitHub. Эти версии могут зависнуть перед перезапуском.
+
+### English
+
+- The only text next to the settings gear is now the charging rate, such as “Charging · 25 W”. It appears once the first reading is available.
+- If the battery drains while the adapter is connected, the Power Source row shows the rate, for example “AC · 5 W drain”.
+- The Maximum Capacity row briefly shows the result of Refresh Readings.
+
+**If you use 1.11.0 or 1.11.1**, choose Later and install 1.11.3 manually from the DMG on GitHub. These versions can hang before restarting.
+
 ## v1.11.2
 
 ### Русский

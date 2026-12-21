@@ -23,9 +23,8 @@ struct ChargePanelState {
     let paused: Thresholds?
     let resumeAt: Date?
     let draft: Int?
-    let requestedLimit: Int?
+    let limit: Int
 
-    var limit: Int { requestedLimit ?? paused?.upper ?? sample?.settings.limit ?? Self.noLimit }
     var selected: Int { draft ?? limit }
     var limitLocked: Bool { busy || paused != nil }
 

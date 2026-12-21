@@ -54,6 +54,10 @@ ALLOWED_IMPORTS = {
     "Sources/Ampause/Views/Widgets": {"SwiftUI"},
     "Sources/Ampause/ViewModels": {"Foundation", "Observation", "PowerKit", "ServiceManagement"},
 }
+FILE_IMPORTS = {
+    "Sources/Ampause/Services/BatteryHistoryStore.swift": {"SQLite3"},
+    "Sources/Ampause/Views/StatisticsChart.swift": {"Charts"},
+}
 
 
 def check_data(name, data):
@@ -86,7 +90,7 @@ def check_png(path, data):
 def check_architecture(name, text):
     imports = set(IMPORTS.findall(text))
     for prefix, allowed in ALLOWED_IMPORTS.items():
-        if name.startswith(prefix + "/") and imports - allowed:
+        if name.startswith(prefix + "/") and imports - allowed - FILE_IMPORTS.get(name, set()):
             raise SystemExit(f"{name}: unexpected module dependency")
     if not name.startswith("Sources/") or not name.endswith(".swift"):
         return

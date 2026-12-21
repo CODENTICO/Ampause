@@ -65,7 +65,7 @@ func verifySettingsClicks(
     let commands = menu.items.filter { !$0.isHidden && !$0.isSeparatorItem }
     #expect(
         commands.map(\.title) == [
-            version, settings, refreshTitle, localized("Check for Updates…"), localized("Quit Ampause"),
+            version, settings, refreshTitle, localized("Check for Updates"), localized("Quit Ampause"),
         ])
     #expect(menu.item(withTitle: version)?.isEnabled == false)
     #expect(menu.item(withTitle: settings)?.keyEquivalent == ",")

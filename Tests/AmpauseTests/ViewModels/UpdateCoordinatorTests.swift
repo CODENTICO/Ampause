@@ -92,7 +92,7 @@ func updateWaitsForPowerRecovery(beforeInstalling success: Bool) async throws {
     #expect(model.status == .restarting && presentations == 2)
     #expect(checks == 1 && downloads == 1)
     model.installationFailed(UpdateError.installation)
-    #expect(model.actionTitle == localized("Check for Updates…"))
+    #expect(model.actionTitle == localized("Check for Updates"))
 }
 
 @MainActor @Test func updateFinishingDuringQuitIsDiscarded() async throws {

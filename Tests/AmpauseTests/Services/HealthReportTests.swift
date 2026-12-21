@@ -3,6 +3,21 @@ import Testing
 
 @testable import Ampause
 
+@Test func healthReportIncludesCyclesAndCondition() throws {
+    let data = try JSONSerialization.data(withJSONObject: [
+        "SPPowerDataType": [
+            [
+                "sppower_battery_health_info": [
+                    "sppower_battery_health_maximum_capacity": "94%",
+                    "sppower_battery_cycle_count": 123,
+                    "sppower_battery_health": "Good",
+                ]
+            ]
+        ]
+    ])
+    #expect(HealthReport.parse(data) == HealthReport(capacity: 94, cycles: 123, condition: .normal))
+}
+
 @Test func systemHealthReport() throws {
     func read(_ raw: Any) throws -> Int? {
         let data = try JSONSerialization.data(withJSONObject: [

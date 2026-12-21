@@ -33,11 +33,17 @@ The SwiftPM test host reads the packaging inputs relative to the source file. Th
 
 ## Reading power state
 
-[PowerEvents](../Sources/Ampause/Services/PowerEvents.swift) keeps one set of system subscriptions and one polling loop. The panel and the visible Battery, Menu Bar and Energy Mode pages use a four-second interval. Other pages and minimized or closed settings use the background interval of one minute when the panel is closed. Source changes and wake events still trigger an immediate read. Only the panel, the Battery page and explicit refreshes request a capacity check.
+[PowerEvents](../Sources/Ampause/Services/PowerEvents.swift) keeps one set of system subscriptions and one polling loop. The panel and the visible Battery, Menu Bar and Energy Mode pages use a four-second interval. Other pages and minimized or closed settings use the background interval of one minute when the panel is closed. Source changes and wake events still trigger an immediate read. The panel, Battery page and explicit refreshes request a capacity check. With history enabled, an existing poll can also request one daily report if no report is available for that day. These paths share the same in-flight request.
 
 [PowerReader](../Sources/Ampause/Services/PowerReader.swift) runs the synchronous system calls outside the main actor. It collects one sample and the energy profiles together. While a command is pending, it checks only battery availability. The command-line diagnostic and simulated hardware use the same collection logic.
 
 [PowerRefresh](../Sources/Ampause/ViewModels/PowerRefresh.swift) cancels superseded polls and ignores their results, including results arriving after a command starts. A user refresh still requests a capacity check if a newer event supersedes it. An energy profile change invalidates older profile snapshots. [ReadingsViewModel](../Sources/Ampause/ViewModels/ReadingsViewModel.swift) updates the charge monitor and runtime estimate on the main actor. Hiding the runtime estimate leaves sampling active.
+
+### Local battery history
+
+[ChargeViewModel](../Sources/Ampause/ViewModels/ChargeViewModel.swift) resolves the confirmed target once for the panel and history, independently of pending edits. [ReadingsViewModel](../Sources/Ampause/ViewModels/ReadingsViewModel.swift) takes a value snapshot of the current level and filtered power channels. [HistoryRecorder](../Sources/Ampause/ViewModels/HistoryRecorder.swift) queues readings in order, preserves gaps and retries uncommitted writes. Deletion requires explicit confirmation. Shutdown waits for queued work.
+
+[BatteryHistoryStore](../Sources/Ampause/Services/BatteryHistoryStore.swift) owns the SQLite connection. Charge events are ordered by fractional Unix time and insertion order. Later reports can fill missing fields in the first health report of the local day. [BatteryHistory](../Sources/Ampause/Services/BatteryHistory.swift) calculates usage from raw intervals before [HistorySeries](../Sources/Ampause/Services/HistorySeries.swift) reduces the plotted data. [StatisticsChartData](../Sources/Ampause/Presentation/StatisticsChartData.swift) prepares the axes, lines and charge limit spans without modifying stored readings. The Statistics page does not enable fast polling.
 
 ## Changing a charge limit
 

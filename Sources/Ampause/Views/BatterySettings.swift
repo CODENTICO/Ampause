@@ -18,15 +18,18 @@ struct BatterySettings: View {
             }
         } else if let sample = model.readings.current {
             SettingsGroup {
-                HStack(spacing: 16) {
+                HStack(alignment: .top, spacing: 12) {
                     BatteryGauge(
                         level: sample.source.percent, charging: model.readings.status.isCharging,
                         indicator: model.chargeIndicator
                     )
-                    .scaleEffect(1.48).frame(width: 58)
+                    .scaleEffect(1.48).frame(width: 58).padding(.top, 8)
                     metric("\(sample.source.percent)%", model.readings.status.title)
                     Divider()
                     metric(model.readings.capacityText, localized("Maximum Capacity"))
+                    Divider()
+                    metric(model.readings.health.cycleCount.map(String.init) ?? "—", localized("Cycle Count"))
+                        .fixedSize(horizontal: true, vertical: false)
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }

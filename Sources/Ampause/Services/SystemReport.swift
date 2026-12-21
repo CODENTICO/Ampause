@@ -1,18 +1,48 @@
 import Foundation
 
-enum HealthReport {
+struct HealthReport: Equatable, Sendable {
+    let capacity: Int?
+    let cycles: Int?
+    let condition: Condition?
+
+    init(capacity: Int?, cycles: Int? = nil, condition: Condition? = nil) {
+        self.capacity = capacity
+        self.cycles = cycles
+        self.condition = condition
+    }
+
+    enum Condition: Int, Sendable {
+        case normal = 0
+        case service = 1
+    }
+
     static func maximumCapacity(in data: Data) -> Int? {
+        parse(data)?.capacity
+    }
+
+    static func parse(_ data: Data) -> Self? {
         guard let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
             let sections = report["SPPowerDataType"] as? [[String: Any]]
         else { return nil }
 
+        var partial: Self?
         for section in sections {
-            guard let health = section["sppower_battery_health_info"] as? [String: Any],
-                let raw = health["sppower_battery_health_maximum_capacity"]
-            else { continue }
-            if let value = percentage(raw) { return value }
+            guard let health = section["sppower_battery_health_info"] as? [String: Any] else { continue }
+            let capacity = health["sppower_battery_health_maximum_capacity"].flatMap(percentage)
+            let cycles = (health["sppower_battery_cycle_count"] as? NSNumber).flatMap {
+                CFGetTypeID($0) != CFBooleanGetTypeID() && $0.doubleValue >= 0 ? Int(exactly: $0.doubleValue) : nil
+            }
+            let condition: Condition? =
+                switch health["sppower_battery_health"] as? String {
+                case "Good", "Normal": .normal
+                case "Service Recommended", "Service Battery", "Replace Soon", "Replace Now": .service
+                default: nil
+                }
+            let reading = Self(capacity: capacity, cycles: cycles, condition: condition)
+            if capacity != nil { return reading }
+            if cycles != nil, partial == nil { partial = reading }
         }
-        return nil
+        return partial
     }
 
     private static func percentage(_ raw: Any) -> Int? {
@@ -35,8 +65,8 @@ enum HealthReport {
         return value
     }
 
-    static func read() -> Int? {
-        SystemReport.read("SPPowerDataType").flatMap(maximumCapacity(in:))
+    static func read() -> Self? {
+        SystemReport.read("SPPowerDataType").flatMap(parse)
     }
 }
 

@@ -23,7 +23,7 @@ final class PowerSession {
     private var failure: UserNotice?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored var didInterruptMode: (() -> Void)?
-    @ObservationIgnored var didRefresh: (() -> Void)?
+    @ObservationIgnored var didRefresh: ((Result<PowerSnapshot, Error>) -> Void)?
     @ObservationIgnored var willApply: ((Command) -> Void)?
 
     init(power: PowerClient, preferences: PreferencesViewModel) {
@@ -91,7 +91,7 @@ final class PowerSession {
             if !busy, let current = readings.current {
                 reconcile(current, reconnected: previous == false && current.onAdapter)
             }
-            didRefresh?()
+            didRefresh?(result)
             if health != .none { readings.refreshHealth(force: health != .visible) }
             if health == .menu, !busy, actionError == nil { readings.showRefreshFeedback() }
         }

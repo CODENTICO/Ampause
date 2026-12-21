@@ -54,7 +54,7 @@ func expectedText(_ english: String, _ russian: String) -> String {
     let threshold = "\(PowerPolicy.adapterRecoveryLevel)%"
     let example = try #require(try Thresholds.limit(80))
     let panel = ChargePanelState(
-        sample: nil, busy: false, paused: nil, resumeAt: nil, draft: nil, requestedLimit: nil)
+        sample: nil, busy: false, paused: nil, resumeAt: nil, draft: nil, limit: ChargePanelState.noLimit)
     for text in [panel.adapterHint, panel.batteryModeHint, HelpTopic.temporary.answer, ControlError.low.message] {
         #expect(text.contains(threshold))
         #expect(!text.contains("%lld"))

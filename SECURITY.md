@@ -4,6 +4,8 @@
 
 ## Data on your Mac
 
+Battery history is enabled by default. While running, Ampause records charge level, power source, system power usage, battery power and charge limit locally, plus daily maximum capacity, cycle count and battery condition when available. It keeps these readings in the Ampause folder in Application Support until you clear them. In **Settings → Statistics**, turn off recording to pause collection or clear the history to delete stored readings.
+
 Ampause reads the power source, battery health and Mac model locally. It keeps preferences on your Mac and discards raw system reports after reading them. The app has no analytics. By default it checks the public CODENTICO/Ampause release on GitHub daily. You can turn automatic checks off. A manual check also contacts GitHub. These requests expose normal network metadata such as your IP address. Ampause sends no battery data, identifiers or preferences. The app downloads a signed update manifest when a newer release exists and requests its DMG only after confirmation. Review any diagnostic output before sharing it.
 
 ## Administrator access

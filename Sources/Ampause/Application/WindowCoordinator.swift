@@ -33,7 +33,10 @@ final class WindowCoordinator {
 
     func start(atLogin: Bool) {
         events.start(live: !atLogin) { [weak self] woke in
-            if woke { self?.model.readings.resetRuntime() }
+            if woke {
+                self?.model.readings.resetRuntime()
+                self?.model.statistics.interrupt()
+            }
             self?.powerChanged()
         }
         if atLogin { powerChanged() } else { show() }
@@ -84,6 +87,7 @@ final class WindowCoordinator {
         guard settingsPage != page else { return }
         let wasLive = settingsPage?.showsReadings == true
         settingsPage = page
+        model.statistics.setVisible(page == .statistics)
         updatePolling()
         if !showingPanel, page?.showsReadings == true, !wasLive || page == .battery {
             powerChanged()
@@ -95,7 +99,7 @@ final class WindowCoordinator {
     }
 
     func powerChanged() {
-        // Only these two surfaces display maximum capacity.
+        // Only these two surfaces need live capacity refreshes.
         model.refresh(visible: showingPanel || settingsPage == .battery)
     }
 

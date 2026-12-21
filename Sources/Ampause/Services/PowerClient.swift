@@ -22,7 +22,7 @@ struct PowerClient {
     }
 
     var source: Source
-    var capacity: @Sendable () -> Int?
+    var health: @Sendable () -> HealthReport?
     var modes: EnergyModeClient
     var perform: (Command) async throws -> PowerCommandResult
 
@@ -34,7 +34,7 @@ struct PowerClient {
         let reader = PowerReader()
         return Self(
             source: .background { try await reader.read(pending: $0) },
-            capacity: { HealthReport.read() },
+            health: { HealthReport.read() },
             modes: EnergyModeClient(read: { await reader.profiles() }, set: { try await session.setEnergyMode($0) }),
             perform: { try await session.perform($0) }, events: events
         )

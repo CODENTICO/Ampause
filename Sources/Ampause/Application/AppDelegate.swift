@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var item: NSStatusItem { menuBar.item }
     var settingsMenu: NSMenu { menuBar.settingsMenu }
 
-    init(model: ChargeViewModel = ChargeViewModel(), family: MacFamily = .current) {
+    init(model: ChargeViewModel = ChargeViewModel(statistics: .live()), family: MacFamily = .current) {
         self.model = model
         self.family = family
         windows = WindowCoordinator(model: model)
@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.loginItem.configureAtLaunch(automatic: atLogin)
         }
         guard menuBar.attach() else { return }
+        model.statistics.start(health: model.readings.health)
         model.beginLimitManagement()
         updates.start { [weak self] in self?.terminating ?? true }
         windows.start(atLogin: atLogin)

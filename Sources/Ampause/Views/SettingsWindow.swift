@@ -77,12 +77,20 @@ private struct SettingsView: View {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 19) {
-                        Text(navigation.page.title)
-                            .font(.system(size: 18, weight: .bold)).accessibilityAddTraits(.isHeader)
+                        HStack {
+                            Text(navigation.page.title)
+                                .font(.system(size: 18, weight: .bold)).accessibilityAddTraits(.isHeader)
+                                .fixedSize()
+                            if navigation.page == .statistics {
+                                Spacer()
+                                StatisticsPeriodPicker(statistics: model.statistics)
+                            }
+                        }
                         switch navigation.page {
                         case .general: GeneralSettings(model: model)
                         case .menuBar: MenuBarSettings(model: model, navigation: navigation)
                         case .battery: BatterySettings(model: model, navigation: navigation)
+                        case .statistics: StatisticsSettings(statistics: model.statistics)
                         case .energy: EnergySettings(model: model, navigation: navigation)
                         case .help: HelpSettings(navigation: navigation)
                         case .history: HistorySettings()

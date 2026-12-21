@@ -20,7 +20,7 @@ func diagnose() throws {
             )
         }
     }
-    print("Health=\(HealthReport.read().map(String.init) ?? "unavailable") Runtime=\(runtime)")
+    print("Health=\(HealthReport.read()?.capacity.map(String.init) ?? "unavailable") Runtime=\(runtime)")
     print("Charge=\(source.percent) AC=\(source.onAC) charging=\(source.charging) adapter=\(state.adapterEnabled)")
     let saved = PreferencesViewModel().savedLimit
     let requested = saved?.requestedLimit(matching: state.thresholds)

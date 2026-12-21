@@ -28,7 +28,7 @@ final class UpdateViewModel {
     var isInstalling: Bool { status == .installing || status == .restarting }
 
     var actionTitle: String {
-        isInstalling ? localized("Show Update Progress…") : localized("Check for Updates…")
+        isInstalling ? localized("Show Update Progress…") : localized("Check for Updates")
     }
 
     var automatic: Bool {

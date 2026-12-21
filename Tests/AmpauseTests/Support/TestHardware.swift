@@ -97,7 +97,7 @@ extension PowerClient {
                     settings: { try PowerSettings(reading: device) },
                     telemetry: { nil },
                     timeRemaining: { -1 }, profiles: { device.modes })),
-            capacity: { 93 },
+            health: { HealthReport(capacity: 93) },
             modes: EnergyModeClient(read: { device.modes }, set: { try device.changeMode($0) }),
             perform: { try controller.perform($0) }
         )

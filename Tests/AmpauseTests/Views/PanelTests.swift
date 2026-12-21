@@ -302,7 +302,7 @@ private func verifyPollingWhenNavigating(under button: NSStatusBarButton) async 
     #expect(events.pollingInterval == .seconds(60))
     model.openSettings?()
     let window = try #require(windows.settingsWindow)
-    for page in [SettingsPage.general, .about, .history, .help] {
+    for page in [SettingsPage.general, .statistics, .about, .history, .help] {
         window.navigation.select(page)
         #expect(events.pollingInterval == .seconds(60))
     }

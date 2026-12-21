@@ -8,6 +8,7 @@ final class ChargeViewModel {
     let preferences: PreferencesViewModel
     let loginItem: LoginItemViewModel
     let updates: UpdateViewModel
+    let statistics: StatisticsViewModel
     @ObservationIgnored var openSettings: (() -> Void)?
     @ObservationIgnored var onInterruptedMode: (() -> Void)?
     @ObservationIgnored var onRefresh: (() -> Void)?
@@ -29,11 +30,13 @@ final class ChargeViewModel {
         preferences: PreferencesViewModel = PreferencesViewModel(),
         loginItem: LoginItemViewModel = LoginItemViewModel(),
         power: PowerClient = .live(),
-        updates: UpdateViewModel = UpdateViewModel()
+        updates: UpdateViewModel = UpdateViewModel(),
+        statistics: StatisticsViewModel = StatisticsViewModel()
     ) {
         self.preferences = preferences
         self.loginItem = loginItem
         self.updates = updates
+        self.statistics = statistics
         session = PowerSession(power: power, preferences: preferences)
         session.willApply = { [weak self] command in
             guard let self else { return }
@@ -45,15 +48,29 @@ final class ChargeViewModel {
             self?.resetDraft()
             self?.onInterruptedMode?()
         }
-        session.didRefresh = { [weak self] in self?.updateSelection() }
+        session.didRefresh = { [weak self] result in
+            guard let self else { return }
+            updateSelection()
+            switch result {
+            case .success(.sample):
+                let limit = confirmedLimit
+                let ceiling = paused == nil && limit < PowerPolicy.noLimit ? limit : nil
+                if let point = readings.historyRecord(limit: ceiling) { statistics.observe(point) }
+            case .failure: statistics.interrupt()
+            case .success(.batteryPresent): break
+            }
+        }
+    }
+
+    private var confirmedLimit: Int {
+        let actual = paused ?? readings.current?.settings.thresholds
+        return preferences.savedLimit?.requestedLimit(matching: actual) ?? actual?.upper ?? PowerPolicy.noLimit
     }
 
     var panel: ChargePanelState {
-        let actual = paused ?? readings.current?.settings.thresholds
-        let selected = preferences.savedLimit?.requestedLimit(matching: actual)
-        return ChargePanelState(
+        ChargePanelState(
             sample: readings.current, busy: busy, paused: paused, resumeAt: resumeAt, draft: pendingLimit ?? draft,
-            requestedLimit: selected)
+            limit: confirmedLimit)
     }
 
     func panelDismissed() {
@@ -78,7 +95,15 @@ final class ChargeViewModel {
 
     func dismissError() { session.dismissError() }
     func beginLimitManagement() { session.limits.begin() }
-    func prepareToQuit() async throws { try await session.prepareToQuit() }
+    func prepareToQuit() async throws {
+        do {
+            try await session.prepareToQuit()
+        } catch {
+            await statistics.recorder?.waitForWrites()
+            throw error
+        }
+        await statistics.recorder?.waitForWrites()
+    }
 
     func setKeepLimitOnQuit(_ enabled: Bool) {
         guard let sample = session.availableSample else { return }

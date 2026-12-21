@@ -33,6 +33,7 @@
 - **Power source control.** Switch to battery power without unplugging your MacBook.
 - **Battery health and runtime.** Check maximum capacity and estimated time remaining.
 - **Live wattage.** See how much power flows into or out of the battery.
+- **Battery statistics.** Compare battery level, Mac power usage and charging power over any date range.
 - **In-app updates.** Ampause checks the update signature before installation.
 
 ## Installation
@@ -79,14 +80,46 @@ Enable **Show Time Remaining** to see how long your battery may last. The first 
 
 ## Settings and updates
 
-In settings, choose a language, theme or energy mode, configure login and customize the menu bar icon. By default, Ampause uses the dark theme and starts at login with the panel closed.
+In Settings, choose a language, theme or energy mode, configure login and customize the menu bar icon. By default, Ampause uses the dark theme and starts at login with the panel closed.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Docs/SettingsDarkEN.png">
-    <img src="Docs/SettingsEN.png" width="656" alt="Ampause General settings with language, appearance and automatic update options.">
+    <source media="(prefers-color-scheme: dark)" srcset="Docs/GeneralDarkEN.png">
+    <img src="Docs/GeneralEN.png" width="49%" alt="Ampause General settings with language, appearance and update options">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Docs/StatisticsDarkEN.png">
+    <img src="Docs/StatisticsEN.png" width="49%" alt="Ampause Statistics showing 24 hours of battery level, Mac power usage, charging and discharging">
+  </picture>
+  <br>
+  <em>The charts show 24 hours of sample data.</em>
+</p>
+
+<details>
+<summary><strong>View larger screenshots of General and Statistics</strong></summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Docs/GeneralDarkEN.png">
+    <img src="Docs/GeneralEN.png" width="100%" alt="Ampause General settings with language, appearance and update options">
   </picture>
 </p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Docs/StatisticsDarkEN.png">
+    <img src="Docs/StatisticsEN.png" width="100%" alt="Ampause Statistics showing 24 hours of battery level, Mac power usage, charging and discharging">
+  </picture>
+</p>
+
+</details>
+
+Open **Settings → Statistics** to view the last 24 hours, 7 days, 30 days or all recorded history. Choose **Custom** and use **From** and **Through** to pick the first and last days. Both dates are included. For a single day, choose the same date in both calendars.
+
+Use the arrows beside the dates to move by the length of the selected period. Hover over a chart or use the arrow keys to inspect the same moment across all three charts.
+
+**Mac Power Usage** shows how much power the Mac uses when the system provides this reading. **Charging and Discharging** shows power flowing into the battery above zero and out of it below zero. Both scales adapt to the selected period. **Battery** settings also show the cycle count next to maximum capacity.
+
+Recording is on by default. Ampause keeps readings on this Mac and excludes gaps from usage estimates. You can pause recording or clear all history in **Statistics**.
 
 <div align="center">
 
@@ -102,7 +135,7 @@ In settings, choose a language, theme or energy mode, configure login and custom
 <details>
 <summary><strong>How do I check for and install updates?</strong></summary>
 
-Ampause checks GitHub for a new release once a day. In **General → Updates** you can disable automatic checks or choose **Check for Updates…** to check manually.
+Ampause checks GitHub for a new release once a day. In **General → Updates** you can disable automatic checks or choose **Check for Updates** to check manually.
 
 When an update is available, review the changes and choose **Later** or **Install Update**. After confirmation, Ampause downloads and verifies the disk image, ends the current power management session and restarts. Installation requires a writable Applications folder. macOS may ask for permission to open the app or restore your charge limit.
 

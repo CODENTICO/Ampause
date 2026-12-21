@@ -1,5 +1,11 @@
 import SwiftUI
 
+extension Color {
+    static func settingsGroupTint(for scheme: ColorScheme) -> Color {
+        .primary.opacity(scheme == .dark ? 0.065 : 0.041)
+    }
+}
+
 struct SettingsGroup<Content: View>: View {
     private let title: String?
     private let spacing: CGFloat
@@ -21,7 +27,7 @@ struct SettingsGroup<Content: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(inset)
-        .background(.primary.opacity(scheme == .dark ? 0.065 : 0.041), in: RoundedRectangle(cornerRadius: 16))
+        .background(Color.settingsGroupTint(for: scheme), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 

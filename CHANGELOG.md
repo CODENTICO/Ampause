@@ -1,5 +1,25 @@
 # Ampause
 
+## v1.12.0
+
+### Русский
+
+- В настройках появился раздел «Статистика». На трёх графиках можно сравнить уровень заряда, потребление Mac и мощность зарядки или разряда в один и тот же момент.
+- Выберите 24 часа, 7 дней, 30 дней, всю историю или произвольные даты. Сводка покажет время работы от аккумулятора и от сети, число сеансов зарядки и среднюю мощность зарядки.
+- Следите за изменением максимальной ёмкости и числом циклов. Число циклов также видно в разделе «Аккумулятор».
+- Ampause сохраняет историю на этом Mac с первого запуска версии 1.12.0. Запись включена по умолчанию. Её можно приостановить или удалить всю историю в разделе «Статистика».
+
+**Если у вас 1.11.0 или 1.11.1**, выберите «Позже» и установите 1.12.0 вручную из DMG на GitHub. Эти версии могут зависнуть перед перезапуском.
+
+### English
+
+- Open Statistics in Settings to compare three charts at the same point in time. See the battery level, how much power your Mac uses and how fast the battery charges or discharges.
+- Choose the last 24 hours, 7 days, 30 days, all recorded history or a custom date range. The summary shows time on battery and adapter power, charging sessions and average charging power.
+- Track changes in maximum capacity and check the cycle count. Battery settings also show the cycle count.
+- Ampause records history locally on this Mac from the first launch of 1.12.0. Recording is on by default. You can pause recording or clear all history in Statistics.
+
+**If you use 1.11.0 or 1.11.1**, choose Later and install 1.12.0 manually from the DMG on GitHub. These versions can hang before restarting.
+
 ## v1.11.3
 
 ### Русский

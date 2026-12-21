@@ -57,17 +57,21 @@ Only for an independent distribution, `swift Scripts/SignUpdate.swift generate` 
 
 ## README screenshots
 
-Run `panelLayout` and `settingsWindowLayout` in English and Russian. Both tests save screenshots in `.build/` for the active language. Use the default panel with Automatic energy mode and a neutral battery indicator, and the General page of the settings window. Strip EXIF metadata from each PNG before publication.
+Run `panelLayout` and `settingsWindowLayout` in English and Russian. Both tests save screenshots in `.build/` for the active language. Use the default panel with Automatic energy mode and a neutral battery indicator, and the General and Statistics pages of the settings window. The Statistics preview uses a continuous day of simulated measurements. Set AMPAUSE_SNAPSHOT_TIME to a Unix timestamp to pin both settings screenshots to the same time. Strip EXIF metadata from each PNG before publication.
 
 ```sh
 xcrun pngcrush -q -rem eXIf .build/en-default.png Docs/PanelEN.png
 xcrun pngcrush -q -rem eXIf .build/en-default-dark.png Docs/PanelDarkEN.png
 xcrun pngcrush -q -rem eXIf .build/ru-default.png Docs/Panel.png
 xcrun pngcrush -q -rem eXIf .build/ru-default-dark.png Docs/PanelDark.png
-xcrun pngcrush -q -rem eXIf .build/en-settings-general.png Docs/SettingsEN.png
-xcrun pngcrush -q -rem eXIf .build/en-settings-general-dark.png Docs/SettingsDarkEN.png
-xcrun pngcrush -q -rem eXIf .build/ru-settings-general.png Docs/Settings.png
-xcrun pngcrush -q -rem eXIf .build/ru-settings-general-dark.png Docs/SettingsDark.png
+xcrun pngcrush -q -rem eXIf .build/en-settings-general.png Docs/GeneralEN.png
+xcrun pngcrush -q -rem eXIf .build/en-settings-general-dark.png Docs/GeneralDarkEN.png
+xcrun pngcrush -q -rem eXIf .build/ru-settings-general.png Docs/General.png
+xcrun pngcrush -q -rem eXIf .build/ru-settings-general-dark.png Docs/GeneralDark.png
+xcrun pngcrush -q -rem eXIf .build/en-settings-statistics.png Docs/StatisticsEN.png
+xcrun pngcrush -q -rem eXIf .build/en-settings-statistics-dark.png Docs/StatisticsDarkEN.png
+xcrun pngcrush -q -rem eXIf .build/ru-settings-statistics.png Docs/Statistics.png
+xcrun pngcrush -q -rem eXIf .build/ru-settings-statistics-dark.png Docs/StatisticsDark.png
 python3 Scripts/check_public.py
 ```
 

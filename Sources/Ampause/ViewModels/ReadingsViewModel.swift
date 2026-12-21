@@ -18,7 +18,7 @@ final class ReadingsViewModel {
     @ObservationIgnored private var feedbackTask: Task<Void, Never>?
 
     init(power: PowerClient) {
-        health = BatteryHealth(read: power.capacity)
+        health = BatteryHealth(read: power.health)
     }
 
     var status: ChargeStatus { monitor.status }
@@ -44,6 +44,26 @@ final class ReadingsViewModel {
         return meter.collecting
             ? localized("Measuring power use. This usually takes about a minute. You can close the panel.")
             : localized("Not enough data to estimate battery life.")
+    }
+
+    func historyRecord(limit: Int?, now: Date = Date()) -> ChargeRecord? {
+        guard let sample = current else { return nil }
+        let source: ChargeRecord.Source
+        var power = monitor.batteryMW
+        switch monitor.status {
+        case .charging(let measured):
+            source = .charging
+            power = measured
+        case .drainingOnAC(let measured):
+            source = .drain
+            power = -measured
+        default:
+            source = sample.onAdapter ? .adapter : .battery
+            if source == .battery, let value = power, value > 0 { power = nil }
+        }
+        return ChargeRecord(
+            time: now, level: sample.source.percent, source: source,
+            milliwatts: power, systemMW: monitor.systemMW, limit: limit)
     }
 
     func didApply(_ command: Command) {

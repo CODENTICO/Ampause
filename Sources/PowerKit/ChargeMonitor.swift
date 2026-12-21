@@ -18,6 +18,8 @@ package struct ChargeMonitor {
     package init() {}
 
     package private(set) var status: ChargeStatus = .idle
+    package private(set) var batteryMW: Int?
+    package private(set) var systemMW: Int?
     private var requestedLimit: Int?
     private var requestedAt = Date.distantPast
     private var window = PowerSampleWindow()
@@ -54,6 +56,8 @@ package struct ChargeMonitor {
         }
         let input = (fresh?.adapterMW ?? 0) >= Self.noiseMW
         let power = fresh?.batteryMW
+        batteryMW = power
+        systemMW = fresh?.systemMW
         if !onAdapter {
             status = .discharging
         } else if let power, power <= -Self.noiseMW {

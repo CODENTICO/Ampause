@@ -13,20 +13,20 @@ enum SettingsSection: CaseIterable {
 }
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, menuBar, battery, energy, help, history, about
+    case general, menuBar, battery, statistics, energy, help, history, about
 
     var id: String { rawValue }
 
     var showsReadings: Bool {
         switch self {
         case .menuBar, .battery, .energy: true
-        case .general, .help, .history, .about: false
+        case .general, .statistics, .help, .history, .about: false
         }
     }
 
     var section: SettingsSection {
         switch self {
-        case .general, .menuBar, .battery, .energy: .settings
+        case .general, .menuBar, .battery, .statistics, .energy: .settings
         case .help, .history, .about: .information
         }
     }
@@ -36,6 +36,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .general: localized("General")
         case .menuBar: localized("Menu Bar")
         case .battery: localized("Battery Settings")
+        case .statistics: localized("Statistics")
         case .energy: localized("Energy Mode")
         case .help: localized("Help")
         case .history: localized("Version History")
@@ -48,6 +49,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .general: "gearshape"
         case .menuBar: "menubar.rectangle"
         case .battery: "battery.100percent"
+        case .statistics: "chart.xyaxis.line"
         case .energy: "bolt"
         case .help: "questionmark.circle"
         case .history: "clock.arrow.circlepath"
@@ -63,7 +65,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                 localized("Language"), localized("Appearance"),
                 localized("Appearance Options"), localized("Updates"), localized("Check for Updates Automatically"),
                 localized("Light Appearance"), localized("Dark Appearance"), localized("Match System"),
-                localized("System"), localized("Check for Updates…"), "GitHub", "Русский", "English",
+                localized("System"), localized("Check for Updates"), "GitHub", "Русский", "English",
             ]
         case .menuBar:
             [
@@ -74,7 +76,13 @@ enum SettingsPage: String, CaseIterable, Identifiable {
             [
                 localized("Charge Limit"), localized("Discharge to Charge Limit"),
                 localized("Keep Limit After Quitting"),
-                localized("Maximum Capacity"), localized("No Limit"), localized("Charging"),
+                localized("Maximum Capacity"), localized("Cycle Count"), localized("No Limit"), localized("Charging"),
+            ]
+        case .statistics:
+            [
+                localized("Charge Level"), localized("Maximum Capacity"), localized("Cycle Count"),
+                localized("Mac Power Usage"), localized("Charging and Discharging"),
+                localized("Charging Sessions"), localized("Record Battery History"),
             ]
         case .energy:
             [

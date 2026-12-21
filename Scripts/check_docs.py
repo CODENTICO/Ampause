@@ -7,7 +7,7 @@ from urllib.parse import unquote, urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LINK = re.compile(r'(?:\]\(|(?:href|src)=")([^")]+)')
+LINK = re.compile(r'(?:\]\(|(?:href|src|srcset)=")([^")]+)')
 RELEASE = "https://github.com/CODENTICO/Ampause/releases/latest"
 BUILD_INFO = re.compile(
     r"\.github/workflows|Docs/Building\.md|build\.sh|swift (build|test)|"

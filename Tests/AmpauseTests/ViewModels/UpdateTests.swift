@@ -113,7 +113,7 @@ import Testing
 @MainActor @Test func manualReadingsRefreshReportsActualResult() async throws {
     let hw = TestHardware()
     var client = PowerClient.simulated(hw)
-    client.capacity = { 91 }
+    client.health = { HealthReport(capacity: 91) }
     let model = ChargeViewModel(testing: client)
     func wait(_ readings: ReadingsViewModel) async throws {
         let deadline = ContinuousClock.now.advanced(by: .seconds(2))
@@ -135,7 +135,7 @@ import Testing
     model.refreshFromMenu()
     #expect(model.readings.errorMessage != nil && model.readings.refreshFeedback == nil)
     hw.batteryError = nil
-    client.capacity = { nil }
+    client.health = { nil }
     let missing = ChargeViewModel(testing: client)
     missing.refreshFromMenu()
     try await wait(missing.readings)

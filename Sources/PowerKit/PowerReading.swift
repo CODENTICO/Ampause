@@ -43,15 +43,17 @@ package struct PowerReading: Equatable, Sendable {
     // Positive into the battery, negative out of the battery.
     package let batteryMW: Int?
     package let adapterMW: Int?
+    package let systemMW: Int?
 
     package init(updated: Date, load: LoadSample?, chargingMW: Int?) {
         self.init(updated: updated, load: load, batteryMW: chargingMW, adapterMW: nil)
     }
 
-    package init(updated: Date, load: LoadSample?, batteryMW: Int?, adapterMW: Int?) {
+    package init(updated: Date, load: LoadSample?, batteryMW: Int?, adapterMW: Int?, systemMW: Int? = nil) {
         self.updated = updated
         self.load = load
         self.batteryMW = batteryMW.flatMap { (-300_000...300_000).contains($0) ? $0 : nil }
         self.adapterMW = adapterMW.flatMap { (0...300_000).contains($0) ? $0 : nil }
+        self.systemMW = systemMW.flatMap { (1...300_000).contains($0) ? $0 : nil }
     }
 }

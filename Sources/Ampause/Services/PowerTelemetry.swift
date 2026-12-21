@@ -43,6 +43,10 @@ extension PowerReading {
         let power = batteryPower(
             batteryMW: battery?.int64Value, voltageMV: voltage?.int64Value,
             currentMA: current?.int64Value)
-        return Self(updated: updated, load: load, batteryMW: power, adapterMW: input?.intValue)
+        // SystemLoad excludes power flowing into the battery. Neither adapter
+        // input nor battery output alone represents the Mac's consumption.
+        let system = telemetry?["SystemLoad"] as? NSNumber
+        return Self(
+            updated: updated, load: load, batteryMW: power, adapterMW: input?.intValue, systemMW: system?.intValue)
     }
 }

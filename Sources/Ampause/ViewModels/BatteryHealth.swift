@@ -3,22 +3,27 @@ import Observation
 
 @MainActor @Observable
 final class BatteryHealth {
-    private let read: @Sendable () -> Int?
+    private let read: @Sendable () -> HealthReport?
+    @ObservationIgnored var onReport: ((HealthReport, Date) -> Void)?
     @ObservationIgnored private var nextCheck = Date.distantPast
     @ObservationIgnored private var task: Task<Void, Never>?
-    private(set) var maximumCapacity: Int?
+    private var report: HealthReport?
+    var maximumCapacity: Int? { report?.capacity }
+    var cycleCount: Int? { report?.cycles }
 
-    init(read: @escaping @Sendable () -> Int?) {
+    init(read: @escaping @Sendable () -> HealthReport?) {
         self.read = read
     }
 
     func refresh(force: Bool = false) {
         guard task == nil, force || Date() >= nextCheck else { return }
+        let started = Date()
         task = Task { [weak self, read] in
             let value = await Task.detached(priority: .utility, operation: read).value
             guard let self, !Task.isCancelled else { return }
-            maximumCapacity = value
-            nextCheck = Date().addingTimeInterval(value == nil ? 60 : 3600)
+            report = value
+            if let value { onReport?(value, started) }
+            nextCheck = Date().addingTimeInterval(value?.capacity == nil ? 60 : 3600)
             task = nil
         }
     }
@@ -30,7 +35,7 @@ final class BatteryHealth {
     func invalidate() {
         task?.cancel()
         task = nil
-        maximumCapacity = nil
+        report = nil
         nextCheck = .distantPast
     }
 }

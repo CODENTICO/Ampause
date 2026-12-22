@@ -95,24 +95,6 @@ In Settings, choose a language, theme or energy mode, configure login and custom
   <em>The charts show 24 hours of sample data.</em>
 </p>
 
-<details>
-<summary><strong>View larger screenshots of General and Statistics</strong></summary>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Docs/GeneralDarkEN.png">
-    <img src="Docs/GeneralEN.png" width="100%" alt="Ampause General settings with language, appearance and update options">
-  </picture>
-</p>
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Docs/StatisticsDarkEN.png">
-    <img src="Docs/StatisticsEN.png" width="100%" alt="Ampause Statistics showing 24 hours of battery level, Mac power usage, charging and discharging">
-  </picture>
-</p>
-
-</details>
-
 Open **Settings → Statistics** to view the last 24 hours, 7 days, 30 days or all recorded history. Choose **Custom** and use **From** and **Through** to pick the first and last days. Both dates are included. For a single day, choose the same date in both calendars.
 
 Use the arrows beside the dates to move by the length of the selected period. Hover over a chart or use the arrow keys to inspect the same moment across all three charts.
